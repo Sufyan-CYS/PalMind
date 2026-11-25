@@ -1,0 +1,56 @@
+============================= test session starts =============================
+platform win32 -- Python 3.13.1, pytest-8.3.4, pluggy-1.7.0 -- C:\Users\PC\AppData\Local\Temp\pmvenv\Scripts\python.exe
+rootdir: C:\Users\PC\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\scratch-workspaces\276aeb05-33e5-424d-bdea-21736493f7eb\bf21ee77-87f1-46f6-80c0-711729529059\scratch-2026-11-24-812b21\PalMind\backend
+plugins: anyio-4.16.0
+collecting ... collected 44 items
+
+tests/test_admin.py::test_dashboard PASSED                               [  2%]
+tests/test_admin.py::test_student_crud_and_new_student_can_login PASSED  [  4%]
+tests/test_admin.py::test_student_validation PASSED                      [  6%]
+tests/test_admin.py::test_content_crud_flow_visible_to_students PASSED   [  9%]
+tests/test_admin.py::test_settings PASSED                                [ 11%]
+tests/test_admin.py::test_media_upload_rejects_bad_types PASSED          [ 13%]
+tests/test_auth.py::test_login_options_expose_no_student_data PASSED     [ 15%]
+tests/test_auth.py::test_student_login_sets_httponly_cookie PASSED       [ 18%]
+tests/test_auth.py::test_wrong_avatar_or_symbols_rejected PASSED         [ 20%]
+tests/test_auth.py::test_invalid_symbol_payload_is_422 PASSED            [ 22%]
+tests/test_auth.py::test_lockout_after_repeated_failures PASSED          [ 25%]
+tests/test_auth.py::test_admin_wrong_password PASSED                     [ 27%]
+tests/test_auth.py::test_password_is_hashed_in_db PASSED                 [ 29%]
+tests/test_auth.py::test_protected_routes_require_auth PASSED            [ 31%]
+tests/test_auth.py::test_student_cannot_access_admin PASSED              [ 34%]
+tests/test_auth.py::test_admin_cannot_use_student_endpoints PASSED       [ 36%]
+tests/test_auth.py::test_logout_revokes_token PASSED                     [ 38%]
+tests/test_auth.py::test_cookie_session_requires_csrf_header_for_writes PASSED [ 40%]
+tests/test_auth.py::test_tampered_token_rejected PASSED                  [ 43%]
+tests/test_database_and_engine.py::test_migrations_created_all_tables PASSED [ 45%]
+tests/test_database_and_engine.py::test_foreign_keys_and_indexes_exist PASSED [ 47%]
+tests/test_database_and_engine.py::test_crud_and_relationships PASSED    [ 50%]
+tests/test_database_and_engine.py::test_unique_username_enforced PASSED  [ 52%]
+tests/test_database_and_engine.py::test_foreign_key_enforced PASSED      [ 54%]
+tests/test_database_and_engine.py::test_one_profile_per_user_and_one_passport_per_student PASSED [ 56%]
+tests/test_database_and_engine.py::test_skill_progress_unique_per_student_skill PASSED [ 59%]
+tests/test_database_and_engine.py::test_bkt_moves_in_the_right_direction PASSED [ 61%]
+tests/test_database_and_engine.py::test_recommended_difficulty PASSED    [ 63%]
+tests/test_database_and_engine.py::test_hashing PASSED                   [ 65%]
+tests/test_database_and_engine.py::test_streak PASSED                    [ 68%]
+tests/test_database_and_engine.py::test_mentor_intents[\u0645\u0631\u062d\u0628\u0627-greeting] PASSED [ 70%]
+tests/test_database_and_engine.py::test_mentor_intents[\u0645\u0627\u0630\u0627 \u0623\u062f\u0631\u0633 \u0627\u0644\u0622\u0646\u061f-next] PASSED [ 72%]
+tests/test_database_and_engine.py::test_mentor_intents[\u0645\u0627 \u0646\u0642\u0627\u0637 \u0636\u0639\u0641\u064a-weak] PASSED [ 75%]
+tests/test_database_and_engine.py::test_mentor_intents[\u0643\u064a\u0641 \u062a\u0642\u062f\u0645\u064a\u061f-progress] PASSED [ 77%]
+tests/test_database_and_engine.py::test_mentor_intents[I am tired-motivate] PASSED [ 79%]
+tests/test_database_and_engine.py::test_mentor_intents[what is a cell-explain] PASSED [ 81%]
+tests/test_student_journey.py::test_subjects_are_only_for_my_grade PASSED [ 84%]
+tests/test_student_journey.py::test_student_cannot_open_other_grade_lesson PASSED [ 86%]
+tests/test_student_journey.py::test_activities_never_leak_answers PASSED [ 88%]
+tests/test_student_journey.py::test_full_journey_login_to_saved_progress PASSED [ 90%]
+tests/test_student_journey.py::test_wrong_answers_create_review_path PASSED [ 93%]
+tests/test_student_journey.py::test_submit_validation PASSED             [ 95%]
+tests/test_student_journey.py::test_games_labs_books PASSED              [ 97%]
+tests/test_student_journey.py::test_mentor_and_feedback PASSED           [100%]
+
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\Temp\pmvenv\Lib\site-packages\starlette\testclient.py:40
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 44 passed, 1 warning in 3.54s ========================

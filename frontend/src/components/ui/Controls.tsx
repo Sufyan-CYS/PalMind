@@ -1,0 +1,74 @@
+import { useConnectivity } from '../../context/ConnectivityContext';
+import { useVoice } from '../../context/VoiceContext';
+import { voiceLine } from '../guide/voiceLines';
+import { useI18n } from '../../i18n/I18nContext';
+
+export function LanguageToggle({ className = '' }: { className?: string }) {
+  const { lang, toggle } = useI18n();
+  return (
+    <button className={`btn btn-ghost !px-3 !py-1.5 ${className}`} onClick={toggle} aria-label="Switch language">
+      {lang === 'ar' ? 'EN' : 'عربي'}
+    </button>
+  );
+}
+
+/** Turns "speak on press" on/off: every pressed button, option or link is read aloud. */
+export function VoiceToggle({ className = '' }: { className?: string }) {
+  const { speakOnPress, toggleSpeakOnPress, canSpeak, speak } = useVoice();
+  const { t, lang } = useI18n();
+  if (!canSpeak) return null;
+  return (
+    <button
+      className={`btn !px-3 !py-1.5 ${speakOnPress ? 'btn-teal' : 'btn-ghost'} ${className}`}
+      onClick={() => {
+        if (!speakOnPress) speak(voiceLine('voiceOn', lang));
+        else if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        toggleSpeakOnPress();
+      }}
+      aria-pressed={speakOnPress}
+      aria-label={speakOnPress ? t('voiceOn') : t('voiceOff')}
+      title={speakOnPress ? t('voiceOn') : t('voiceOff')}
+      data-no-speak
+    >
+      {speakOnPress ? '🔊' : '🔈'}
+    </button>
+  );
+}
+
+export function ConnectionBadge() {
+  const { serverOnline, pending, syncNow } = useConnectivity();
+  const { t } = useI18n();
+  if (serverOnline && pending === 0) {
+    return (
+      <span className="chip !bg-teal/20 text-teal-glow" title={t('online')}>
+        <span className="h-2 w-2 animate-pulse rounded-full bg-teal-glow" /> {t('online')}
+      </span>
+    );
+  }
+  return (
+    <button className="chip !bg-orange/20 text-orange" onClick={() => void syncNow()} title={t('retry')}>
+      <span className="h-2 w-2 rounded-full bg-orange" />
+      {serverOnline ? '' : t('offline')} {pending > 0 && `· ${pending} ${t('pending')}`}
+    </button>
+  );
+}
+
+export function Stars({ value, onChange }: { value: number; onChange?: (v: number) => void }) {
+  return (
+    <div className="flex gap-1" role="radiogroup">
+      {[1, 2, 3, 4, 5].map((n) => (
+        <button
+          key={n}
+          type="button"
+          role="radio"
+          aria-checked={value === n}
+          aria-label={`${n}`}
+          className={`text-2xl transition ${n <= value ? 'scale-110 text-orange' : 'text-cream/25'}`}
+          onClick={() => onChange?.(n)}
+        >
+          ★
+        </button>
+      ))}
+    </div>
+  );
+}
