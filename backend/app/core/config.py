@@ -12,7 +12,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 # PalMind/ (repository root) -> backend/app/core/config.py is 3 levels below it
-ROOT_DIR = Path(__file__).resolve().parents[3]
+# (the portable server sets PALMIND_ROOT to the folder next to PalMind.exe)
+ROOT_DIR = Path(os.getenv("PALMIND_ROOT") or Path(__file__).resolve().parents[3])
 DATA_DIR = ROOT_DIR / "data"
 DB_DIR = DATA_DIR / "database"
 CONTENT_DIR = DATA_DIR / "content"
@@ -24,6 +25,7 @@ CACHE_DIR = DATA_DIR / "cache"
 # Local AI services (all optional - PalMind falls back to rule-based behaviour without them)
 OLLAMA_URL = os.getenv("PALMIND_OLLAMA_URL", "http://127.0.0.1:11434")
 OLLAMA_MODEL = os.getenv("PALMIND_OLLAMA_MODEL", "qwen2.5:7b")  # use qwen2.5:3b on weaker servers
+OLLAMA_VISION_MODEL = os.environ.get("PALMIND_OLLAMA_VISION_MODEL", "gemma3:4b")
 OLLAMA_TIMEOUT = int(os.getenv("PALMIND_OLLAMA_TIMEOUT", "90"))
 
 # PalMind covers grades 1-6 (one city building per grade; six more buildings are game halls).

@@ -1,0 +1,115 @@
+/** Return-to-school support, local-AI tools, teacher class view and offline sync. */
+import { ApiError, apiGet, apiSend } from './api';
+import type { Achievement } from './types';
+
+export interface PublicQuestion {
+  id: number; prompt_ar: string; prompt_en: string; options: { ar: string; en: string }[]; difficulty: number;
+}
+export interface PlanStep { grade: number; subject_id: number; name_ar: string; name_en: string; icon: string; lessons: number }
+export interface PlacementStatus {
+  enrolled_grade: number;
+  subjects: { subject_code: string; done: boolean; placed_level: number | null }[];
+  needs_placement: boolean;
+  plan: { subject_code: string; placed_level: number; enrolled_grade: number; steps: PlanStep[] }[];
+}
+export type PlacementStepResult =
+  | { done: false; question: PublicQuestion; asked: number; max: number }
+  | { done: true; placed_level: number; enrolled_grade: number; asked: number; gap: number; new_achievements: Achievement[] };
+
+export type Mood = 'happy' | 'calm' | 'tired' | 'sad' | 'angry' | 'worried';
+export interface ClassTree {
+  grade_name_ar: string; grade_name_en: string; points: number; members: number; stage: number; max_stage: number;
+  next_stage_points: number | null; my_points: number; olives: number;
+}
+export interface NotebookResult { seen: string; matches: boolean; stars: number; feedback_ar: string; model_ok: boolean }
+export interface StudentCard { t: 'palmind-card'; v: 1; u: string; n: string; g: number; pts: number; lvl: number; ls: number; ach: string[]; pl: Record<string, number> }
+
+export interface ClassSkill { id: number; name_ar: string; name_en: string; subject_code: string; subject_ar: string; subject_en: string }
+export interface ClassOverview {
+  grade: { number: number; name_ar: string; name_en: string };
+  skills: ClassSkill[];
+  students: { user_id: number; name: string; cells: (number | null)[]; placement: Record<string, number> }[];
+  remediation_groups: { skill: ClassSkill; students: { user_id: number; name: string; mastery: number }[] }[];
+}
+export interface Worksheet {
+  skill: { id: number; name_ar: string; name_en: string; subject_ar: string; subject_en: string };
+  grade_number: number;
+  questions: { n: number; prompt_ar: string; prompt_en: string; options: { ar: string; en: string }[]; answer_index: number }[];
+}
+export interface WellbeingOverview {
+  since: string; totals: Record<Mood, number>;
+  alerts: { user_id: number; name: string; low: number; days: number; last: string }[];
+}
+export interface PdfPages { token: string; pages: { page: number; chars: number; scanned: boolean; preview: string }[] }
+export interface CartoonLine { speaker: 'owl' | 'noor' | 'sami'; say_ar: string; say_en: string; bg?: string }
+export interface DraftQuestion {
+  prompt_ar: string; prompt_en: string; options: { ar: string; en: string }[]; correct_index: number; difficulty: number;
+  explanation_ar: string; explanation_en: string;
+}
+export interface LessonDraft {
+  title_ar: string; title_en: string; summary_ar: string; summary_en: string; explain_ar: string; explain_en: string;
+  cartoon: CartoonLine[]; questions: DraftQuestion[]; source?: 'ai' | 'rules' | 'empty'; source_text?: string;
+}
+export interface SyncStats { students_created: number; students_updated: number; records_merged: number; skipped: number }
+
+async function upload<T>(path: string, fields: Record<string, string | Blob>): Promise<T> {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(fields)) {
+    if (v instanceof Blob) fd.append(k, v, v instanceof File ? v.name : 'upload');
+    else fd.append(k, v);
+  }
+  let res: Response;
+  try {
+    res = await fetch(path, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-PalMind-Client': 'web' } });
+  } catch {
+    throw new ApiError(0, 'offline');
+  }
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(res.status, typeof body.detail === 'string' ? body.detail : `HTTP ${res.status}`, body.detail);
+  return body as T;
+}
+
+/** Shrink a camera photo before upload (the vision model reads ~900px anyway). */
+export async function shrinkImage(file: Blob, max = 1024): Promise<Blob> {
+  if (typeof createImageBitmap === 'undefined') return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    canvas.getContext('2d')?.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    return await new Promise((resolve) => canvas.toBlob((b) => resolve(b ?? file), 'image/jpeg', 0.85));
+  } catch {
+    return file;
+  }
+}
+
+export const supportApi = {
+  placementStatus: () => apiGet<PlacementStatus>('/api/placement/status', { cache: false }),
+  placementNext: (subject_code: string, answers: { question_id: number; selected_index: number }[]) =>
+    apiSend<PlacementStepResult>('/api/placement/next', 'POST', { subject_code, answers }),
+  moodToday: () => apiGet<{ mood: Mood | null }>('/api/wellbeing/today', { cache: false }),
+  checkin: (mood: Mood) => apiSend<{ mood: Mood; suggest_calm: boolean }>('/api/wellbeing/checkin', 'POST', { mood }),
+  tree: () => apiGet<ClassTree>('/api/class/tree'),
+  card: () => apiGet<StudentCard>('/api/me/card'),
+  notebookStatus: () => apiGet<{ available: boolean }>('/api/notebook/status', { cache: false }),
+  checkNotebook: async (photo: Blob, task: string) =>
+    upload<NotebookResult>('/api/notebook/check', { task, image: await shrinkImage(photo) }),
+};
+
+export const teacherApi = {
+  classOverview: (grade: number, subject?: string) =>
+    apiGet<ClassOverview>(`/api/admin/class/${grade}${subject ? `?subject_code=${subject}` : ''}`, { cache: false }),
+  worksheet: (grade: number, skillId: number, count = 8) =>
+    apiGet<Worksheet>(`/api/admin/class/${grade}/worksheet?skill_id=${skillId}&count=${count}`, { cache: false }),
+  wellbeing: () => apiGet<WellbeingOverview>('/api/admin/wellbeing', { cache: false }),
+  pdfUpload: (file: File) => upload<PdfPages>('/api/admin/pdf-import', { file }),
+  pdfDraft: (token: string, subject_id: number, first_page: number, last_page: number) =>
+    apiSend<LessonDraft>('/api/admin/pdf-import/draft', 'POST', { token, subject_id, first_page, last_page }),
+  pdfSave: (subject_id: number, draft: LessonDraft) =>
+    apiSend<{ lesson_id: number; is_published: boolean }>('/api/admin/pdf-import/lesson', 'POST', { ...draft, subject_id }),
+  syncImport: (file: File) => upload<SyncStats>('/api/admin/sync/import', { file }),
+  syncExportUrl: (grade?: number) => `/api/admin/sync/export${grade ? `?grade=${grade}` : ''}`,
+  serverInfo: () => apiGet<{ urls: string[] }>('/api/admin/server-info', { cache: false }),
+};

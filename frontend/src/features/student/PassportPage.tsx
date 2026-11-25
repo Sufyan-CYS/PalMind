@@ -4,12 +4,16 @@ import { useApi } from '../../hooks/useApi';
 import { useI18n } from '../../i18n/I18nContext';
 import { studentApi } from '../../services/endpoints';
 import { PageHeader } from './PageHeader';
+import { OliveTree } from './support/OliveTree';
+import { ProgressCard } from './support/ProgressCard';
+import { supportApi } from '../../services/support';
 
 /** جواز العودة إلى التعلم - a passport-styled record of points, stamps and achievements. */
 export default function PassportPage() {
   const { t, L, lang } = useI18n();
   const passport = useApi(() => studentApi.passport(), []);
   const progress = useApi(() => studentApi.progress(), []);
+  const tree = useApi(() => supportApi.tree(), []);
 
   return (
     <div>
@@ -109,6 +113,10 @@ export default function PassportPage() {
           );
         }}
       </DataView>
+      <div className="mt-6 grid gap-4 lg:grid-cols-2">
+        {tree.data && <OliveTree tree={tree.data} />}
+        <ProgressCard />
+      </div>
     </div>
   );
 }

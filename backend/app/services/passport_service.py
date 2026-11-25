@@ -23,6 +23,7 @@ ACHIEVEMENTS: dict[str, tuple[str, str, str]] = {
     "mentor_chat": ("صديق المرشد", "Talked to the mentor", "🤖"),
     "feedback_giver": ("صوت الطالب", "Shared feedback", "💬"),
     "memorizer": ("حافظ متقن", "Memorised a text", "📜"),
+    "placement_done": ("جواز العودة جاهز", "Return passport ready", "🧭"),
 }
 
 

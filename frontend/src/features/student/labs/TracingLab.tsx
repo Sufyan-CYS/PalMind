@@ -1,3 +1,4 @@
+import { NotebookCheck } from '../support/NotebookCheck';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useVoice } from '../../../context/VoiceContext';
 import { useI18n } from '../../../i18n/I18nContext';
@@ -163,6 +164,7 @@ export function TracingLab({ experiment, onOutcome }: { experiment: Experiment; 
             <p className="text-xs text-cream/70">{t('traceCoverage')}: {Math.round(result.coverage * 100)}% · {t('tracePrecision')}: {Math.round(result.precision * 100)}%</p>
           </div>
         )}
+        <NotebookCheck task={`اكتب حرف «${letter}» في الدفتر عدّة مرّات بخطّ واضح`} />
         <div className="flex flex-wrap gap-1" aria-label="letters">
           {letters.map((l, k) => (
             <button key={l} onClick={() => setIdx(k)} className={`h-10 w-10 rounded-lg text-xl ${k === idx ? 'bg-orange text-navy' : passed[l] ? 'bg-teal/40' : 'bg-white/5'}`}>

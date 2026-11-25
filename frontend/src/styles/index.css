@@ -205,3 +205,13 @@ body {
 .cartoon-cloud { animation: cartoon-cloud 18s ease-in-out infinite alternate; }
 .cartoon-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: cartoon-sway 4s ease-in-out infinite; }
 .cartoon-pulse { animation: welcome-glow 4s ease-in-out infinite; }
+
+/* class olive tree: gentle sway */
+@keyframes tree-sway { 0%, 100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.2deg); } }
+.tree-sway { animation: tree-sway 5s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .tree-sway { animation: none; } }
+@media print {
+  body { background: #fff !important; color: #000 !important; }
+  .no-print { display: none !important; }
+  .print-sheet { color: #000 !important; background: #fff !important; box-shadow: none !important; border: 0 !important; }
+}

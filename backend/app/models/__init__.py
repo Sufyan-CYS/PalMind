@@ -33,3 +33,4 @@ from app.models.learning import (  # noqa: F401
 )
 from app.models.users import Avatar, AvatarAuthentication, RevokedToken, StudentProfile, User  # noqa: F401
 from app.models.recitation import MemorizationProgress, RecitationAttempt, RecitationItem  # noqa: F401
+from app.models.support import PlacementResult, WellbeingCheckin  # noqa: F401

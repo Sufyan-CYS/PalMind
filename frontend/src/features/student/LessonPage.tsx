@@ -9,6 +9,7 @@ import { studentApi } from '../../services/endpoints';
 import type { Messages } from '../../i18n/messages';
 import { PageHeader } from './PageHeader';
 import { QuizRunner } from './QuizRunner';
+import { NotebookCheck } from './support/NotebookCheck';
 import { SceneVideo } from './SceneVideo';
 
 const KIND_STYLE: Record<string, { icon: string; cls: string; label: keyof Messages | null }> = {
@@ -57,6 +58,7 @@ export default function LessonPage() {
             {activities.data?.map((a) => (
               <QuizRunner key={a.id} activity={a} />
             ))}
+            <NotebookCheck task={`${l.title_ar}: ${l.summary_ar}`} />
           </section>
 
           {games.data && games.data.filter((g) => g.subject_id === l.subject_id).length > 0 && (

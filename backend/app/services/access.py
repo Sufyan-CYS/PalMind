@@ -7,9 +7,16 @@ from app.models import Lesson, StudentProfile, Subject
 
 
 def ensure_subject_access(profile: StudentProfile | None, subject: Subject) -> None:
-    """Students may only open subjects of their own grade. ``None`` means admin."""
-    if profile is not None and subject.grade_id != profile.grade_id:
-        raise HTTPException(403, "This subject belongs to another grade")
+    """Students open subjects of their own grade. After a placement test that found a gap, they may
+    also open the same subject in the lower grades they still need. ``None`` means admin."""
+    if profile is None or subject.grade_id == profile.grade_id:
+        return
+    from app.services.placement_service import gap_floor  # local import: avoids an import cycle
+
+    floor = gap_floor(profile, subject.code)
+    if floor is not None and floor <= subject.grade.number < profile.grade.number:
+        return
+    raise HTTPException(403, "This subject belongs to another grade")
 
 
 def ensure_lesson_access(profile: StudentProfile | None, lesson: Lesson) -> None:

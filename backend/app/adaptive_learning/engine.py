@@ -225,4 +225,14 @@ def _generate_recommendations(db: Session, profile: StudentProfile,
         if book:
             add("book", "book", book.id, f"اقرأ كتاب «{book.title_ar}» ثلاثي الأبعاد.",
                 f"Read the 3D book \"{book.title_en}\".", 1)
+    # placement found a gap: the first lesson of the next lower-grade level comes first
+    from app.services.placement_service import remediation_plan  # local import: avoids a cycle
+    for item in remediation_plan(db, profile)[:2]:
+        if not item["steps"]:
+            continue
+        step = item["steps"][0]
+        first = db.scalar(select(Lesson).where(Lesson.subject_id == step["subject_id"]).order_by(Lesson.order_index))
+        if first:
+            add("review", "lesson", first.id, f"لنسدّ الفجوة: ابدأ بدروس {step['name_ar']} للصفّ {step['grade']}.",
+                f"Close the gap: start with {step['name_en']} lessons of grade {step['grade']}.", 4)
     db.add_all(recs)
