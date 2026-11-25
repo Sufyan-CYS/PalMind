@@ -1,0 +1,34 @@
+"""Import every model so SQLAlchemy metadata (and Alembic autogenerate) sees all tables."""
+from app.models.content import (  # noqa: F401
+    BookPage,
+    EducationalBook,
+    EducationalGame,
+    EducationalVideo,
+    Grade,
+    InteractiveActivity,
+    LabExperiment,
+    LearningContent,
+    LearningSkill,
+    Lesson,
+    Question,
+    Subject,
+    VirtualLab,
+)
+from app.models.learning import (  # noqa: F401
+    AdaptiveLearningPath,
+    AdaptivePathStep,
+    AdminActivityLog,
+    AssessmentResult,
+    GameResult,
+    LabResult,
+    LearningFeedback,
+    LearningPassport,
+    LearningRecommendation,
+    LessonProgress,
+    MentorMessage,
+    PassportAchievement,
+    StudentAnswer,
+    StudentSkillProgress,
+    SystemSetting,
+)
+from app.models.users import Avatar, AvatarAuthentication, RevokedToken, StudentProfile, User  # noqa: F401

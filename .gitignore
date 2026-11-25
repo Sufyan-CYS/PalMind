@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.pyc
+backend/.venv/
+.pytest_cache/
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# Local data (never commit the live database, secrets or uploads)
+data/database/*.db
+data/database/*.db-*
+data/database/.secret_key
+data/content/media/*
+!data/content/media/.gitkeep
+.env
+data/models/
+data/cache/
+data/database/*.backup-*.db
+
+# Editors / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+.claude/

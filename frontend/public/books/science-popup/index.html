@@ -1,0 +1,808 @@
+<!-- Offline copy of «كتاب العلوم المنبثق» for the PalMind lab: libraries and fonts are served locally. -->
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>كتاب العلوم المنبثق</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{--desk:#2a211a;--paper:#f4ead4;--ink:#1d1812;--ink2:#4a3f33;--accent:#c8402b;--blue:#2d5a8c;--gold:#e0b43c;--hud:rgba(244,234,212,.96);--serif:'Amiri','Noto Naskh Arabic',serif;--hand:'Aref Ruqaa','Amiri',serif}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--desk);color:var(--ink);font-family:var(--serif)}
+body.hc{--paper:#fff;--ink:#000;--ink2:#000;--hud:#fff}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#hud{position:fixed;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;padding:0 12px;direction:rtl}
+#cap{max-width:min(640px,92vw);background:var(--ink);color:var(--paper);padding:8px 18px;border-radius:14px;font-size:19px;line-height:1.5;text-align:center;opacity:0;transform:translateY(8px);transition:.3s;pointer-events:none}
+#cap.on{opacity:1;transform:none}
+#bar{pointer-events:auto;display:flex;align-items:center;gap:4px;background:var(--hud);border:2px solid var(--ink);border-radius:999px;padding:5px 8px;box-shadow:0 6px 0 rgba(0,0,0,.35);max-width:100%;overflow-x:auto}
+#bar button{all:unset;cursor:pointer;min-width:42px;height:42px;display:grid;place-items:center;border-radius:50%;font:700 22px var(--serif);color:var(--ink);flex:none}
+#bar button:hover{background:rgba(0,0,0,.09)}#bar button:focus-visible{outline:3px solid var(--blue)}
+#bar button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#bar button:disabled{opacity:.35;cursor:not-allowed}
+#ttl{font:700 17px var(--serif);padding:0 10px;white-space:nowrap;min-width:90px;text-align:center}
+#bar i{width:2px;height:24px;background:var(--ink);opacity:.25;flex:none}
+#toc{position:fixed;top:0;bottom:0;right:0;width:min(340px,88vw);background:var(--hud);border-left:3px solid var(--ink);transform:translateX(105%);transition:transform .35s;padding:20px 18px 90px;overflow:auto;direction:rtl;z-index:5}
+#toc.open{transform:none}
+#toc h2{font:700 28px var(--serif);margin:0 0 4px}#toc h3{font:700 18px var(--hand);color:var(--accent);margin:18px 0 6px}
+#toc button{all:unset;cursor:pointer;display:flex;gap:10px;width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;font:400 19px var(--serif)}
+#toc button:hover,#toc button.cur{background:rgba(0,0,0,.1)}#toc button b{color:var(--blue);min-width:26px}
+#toc button:focus-visible{outline:3px solid var(--blue)}
+#tip{position:fixed;top:max(12px,env(safe-area-inset-top,0px));right:14px;left:14px;text-align:center;color:#e9dcc0;font:400 16px var(--serif);pointer-events:none;direction:rtl;opacity:.85}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--desk);color:#e9dcc0;font:700 28px var(--hand);z-index:9;transition:opacity .6s}
+</style>
+<canvas id="gl" tabindex="0" aria-label="كتاب العلوم ثلاثي الأبعاد. اسحب للتدوير، وحرك العجلة للتقريب."></canvas>
+<div id="tip">اسحب للتدوير · العجلة للتقريب · النقر الأيمن للتحريك · انقر على الرسوم لتجرّبها</div>
+<div id="hud"><div id="cap" role="status" aria-live="polite"></div>
+<div id="bar" role="toolbar" aria-label="التنقل">
+<button id="bToc" title="فهرس الدروس" aria-label="فهرس الدروس">≡</button><i></i>
+<button id="bPrev" title="الدرس السابق" aria-label="الدرس السابق">›</button>
+<span id="ttl"></span>
+<button id="bNext" title="الدرس التالي" aria-label="الدرس التالي">‹</button><i></i>
+<button id="bPlay" title="عرض موجّه" aria-label="عرض موجّه">▶</button>
+<button id="bReset" title="إعادة المنظور" aria-label="إعادة المنظور">⌂</button><i></i>
+<button id="bSnd" title="الصوت" aria-label="الصوت" aria-pressed="false">♪</button>
+<button id="bHc" title="تباين عالٍ" aria-label="تباين عالٍ" aria-pressed="false">◐</button>
+<button id="bRm" title="تقليل الحركة" aria-label="تقليل الحركة" aria-pressed="false">∿</button>
+</div></div>
+<nav id="toc" aria-label="فهرس الدروس"></nav>
+<div id="loading">جارٍ فتح الكتاب…</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="vendor/gsap.min.js"></script>
+<script>
+window.BOOK={"book": {"title": "العلوم والحياة", "subtitle": "الصف الثامن · الجزء الأول", "source": "وزارة التربية والتعليم الفلسطينية، الطبعة الثالثة 2020", "units": [{"n": 1, "title": "الخلية والحياة"}, {"n": 2, "title": "الطاقة الميكانيكية"}, {"n": 3, "title": "بنية الذرة"}, {"n": 4, "title": "الجبهات الهوائية والرصد الجوي"}]}, "lessons": [{"id": "microscope", "unit": 1, "page": 4, "title": "المجاهر", "concept": "المجهر أداة تكبّر الأجسام الدقيقة التي لا تراها العين المجردة، فكشف لنا عالم الخلايا والكائنات الحية الدقيقة. يعمل المجهر الضوئي بعدستين معًا: عينية قريبة من العين، وشيئية قريبة من العينة.", "formula": {"label": "قاعدة", "lines": ["التكبير الكلي = تكبير العينية × تكبير الشيئية", "مثال: 10× × 40× = 400×"]}, "vocab": [{"term": "العدسة العينية", "def": "العدسة القريبة من عين الناظر"}, {"term": "العدسة الشيئية", "def": "العدسة القريبة من العينة، وتدور على قرص العدسات"}, {"term": "المسرح", "def": "المنصّة التي توضع عليها الشريحة"}, {"term": "المجهر الإلكتروني", "def": "يستخدم حزمة إلكترونات ويكبّر آلاف المرات"}], "predict": {"question": "عدسة عينية 10× وعدسة شيئية 40×. ما التكبير الكلي؟", "options": ["50×", "400×", "4×"], "answer": 1}, "flap": {"title": "لماذا؟", "text": "الشيئية تكبّر العينة أولًا، ثم تكبّر العينية الصورة الناتجة، فتتضاعف التكبيرات ولا تُجمع: 10 × 40 = 400 مرة."}, "scene": {"id": "microscope", "title": "المجهر الضوئي", "description": "مجهر ضوئي من ورق وحبر؛ قرص عدسات يدور بالنقر، ومصباح يُضاء، وقرص منظور يعرض خلايا بصل بتكبير يتغير.", "hotspots": [{"id": "lamp", "label": "المصباح", "caption": "أضأتَ المصباح؛ يمر الضوء عبر الشريحة ليظهر المنظور."}, {"id": "revolver", "label": "قرص العدسات", "caption": "غيّرتَ العدسة الشيئية؛ يتغير التكبير الكلي = عينية × شيئية."}, {"id": "focus", "label": "ضابط الوضوح", "caption": "حرّكتَ ضابط الوضوح؛ تقترب الشريحة من العدسة وتصبح الصورة أوضح."}]}, "demo": [{"shot": "overview", "caption": "هذا مجهر ضوئي: كل جزء فيه له وظيفة."}, {"shot": "low", "caption": "نضيء المصباح ليمر الضوء عبر الشريحة.", "trigger": "lamp"}, {"shot": "close", "caption": "ندير قرص العدسات لنزيد التكبير.", "trigger": "revolver"}, {"shot": "side", "caption": "ونضبط الوضوح حتى تظهر تفاصيل الخلايا.", "trigger": "focus"}]}, {"id": "cellworld", "unit": 1, "page": 11, "title": "عالم الخلية", "concept": "الخلية وحدة البناء والوظيفة الأساسية في جميع الكائنات الحية، ولكل جزء فيها عمل محدد. تشترك الخلية النباتية والحيوانية في الغشاء والنواة والسيتوبلازم، وتنفرد النباتية بجدار خلوي وبلاستيدات خضراء وفجوة عصارية كبيرة.", "formula": {"label": "مقارنة", "lines": ["النباتية = الحيوانية + جدار خلوي", "+ بلاستيدات خضراء + فجوة كبيرة"]}, "vocab": [{"term": "النواة", "def": "تتحكم في نشاط الخلية وتحمل مادتها الوراثية"}, {"term": "الميتوكندريا", "def": "تحرّر الطاقة اللازمة لنشاط الخلية"}, {"term": "البلاستيدة الخضراء", "def": "تصنع الغذاء بالبناء الضوئي"}, {"term": "الجدار الخلوي", "def": "غلاف صلب يدعم الخلية النباتية ويحميها"}], "predict": {"question": "أي مما يلي يوجد في الخلية النباتية فقط؟", "options": ["الميتوكندريا", "الجدار الخلوي", "النواة"], "answer": 1}, "flap": {"title": "لماذا؟", "text": "النبات يثبّت نفسه ويصنع غذاءه بنفسه، فاحتاج جدارًا صلبًا يسنده وبلاستيدات تلتقط ضوء الشمس. أما الحيوان فيتحرك ويأكل غذاءه جاهزًا."}, "scene": {"id": "cellworld", "title": "خلية نباتية وخلية حيوانية", "description": "خليتان شفافتان بالحبر: نباتية على اليمين بجدار وبلاستيدات وفجوة، وحيوانية على اليسار بنواة وميتوكندريا. النقر على العضية يضيئها ويعرض وظيفتها.", "hotspots": [{"id": "wall", "label": "الجدار الخلوي", "caption": "الجدار الخلوي: غلاف صلب يدعم الخلية النباتية ويحميها."}, {"id": "chloro", "label": "بلاستيدة خضراء", "caption": "البلاستيدة الخضراء: تحوّل ضوء الشمس إلى غذاء (البناء الضوئي)."}, {"id": "nucleus", "label": "النواة", "caption": "النواة: مركز التحكم، وفيها الكروموسومات."}, {"id": "mito", "label": "ميتوكندريا", "caption": "الميتوكندريا: تحرّر الطاقة من الغذاء."}]}, "demo": [{"shot": "overview", "caption": "خليتان من عالمين: نبات وحيوان."}, {"shot": "close", "caption": "الجدار والبلاستيدات يميزان الخلية النباتية.", "trigger": "chloro"}, {"shot": "low", "caption": "النواة هي مركز التحكم في كل خلية.", "trigger": "nucleus"}, {"shot": "side", "caption": "والميتوكندريا مصانع الطاقة.", "trigger": "mito"}]}, {"id": "division", "unit": 1, "page": 23, "title": "انقسام الخلايا", "concept": "تنقسم الخلايا لنمو الجسم وتعويض التالف منها، ففي الانقسام المتساوي تنتج خليتان مطابقتان للخلية الأم في عدد الكروموسومات. أما الانقسام المنصّف فينتج أربع خلايا جنسية يحمل كل منها نصف عدد الكروموسومات.", "formula": {"label": "قاعدة", "lines": ["متساوٍ: خلية (2ن) ← خليتان (2ن)", "منصّف: خلية (2ن) ← 4 خلايا (ن)"]}, "vocab": [{"term": "الكروموسوم", "def": "تركيب في النواة يحمل الصفات الوراثية"}, {"term": "الانقسام المتساوي", "def": "ينتج خليتين مطابقتين للأم"}, {"term": "الانقسام المنصّف", "def": "ينتج أمشاجًا بنصف عدد الكروموسومات"}, {"term": "المشيج", "def": "خلية جنسية (بيضة أو حيوان منوي)"}], "predict": {"question": "خلية جسمية فيها 4 كروموسومات انقسمت انقسامًا منصّفًا. كم كروموسومًا في كل خلية ناتجة؟", "options": ["4", "2", "8"], "answer": 1}, "flap": {"title": "لماذا؟", "text": "المنصّف يقسم العدد إلى النصف: 4 ÷ 2 = 2. وعند اتحاد مشيجين يعود العدد الكامل في الزيجوت، فيبقى عدد كروموسومات النوع ثابتًا."}, "scene": {"id": "division", "title": "المتساوي والمنصّف", "description": "خليتان بأربعة كروموسومات؛ بالنقر تتقدم المراحل. المتساوي ينتهي بخليتين، والمنصّف بأربع خلايا لكل منها كروموسومان.", "hotspots": [{"id": "mitosis", "label": "انقسام متساوٍ", "caption": "متساوٍ: تنتظم الكروموسومات ثم تنشطر، فتنتج خليتان متطابقتان."}, {"id": "meiosis", "label": "انقسام منصّف", "caption": "منصّف: تنفصل الأزواج ثم تنقسم الخلايا، فتنتج أربع خلايا بنصف العدد."}, {"id": "reset", "label": "إعادة", "caption": "أعدتَ الخلايا إلى حالتها الأولى."}]}, "demo": [{"shot": "overview", "caption": "خليتان ابتداءً بأربعة كروموسومات لكل منهما."}, {"shot": "close", "caption": "الانقسام المتساوي: خليتان متطابقتان.", "trigger": "mitosis"}, {"shot": "low", "caption": "الانقسام المنصّف: انفصال الأزواج.", "trigger": "meiosis"}, {"shot": "side", "caption": "تتقدم المراحل حتى تظهر الخلايا الأربع.", "trigger": "meiosis"}]}, {"id": "reproduction", "unit": 1, "page": 30, "title": "التكاثر", "concept": "تتكاثر الكائنات الحية للحفاظ على نوعها: جنسيًا بدمج مشيجين من فردين، أو لاجنسيًا من فرد واحد فتنتج أفرادًا مطابقة له. وتُكثَّر النباتات خضريًا بالعقل والترقيد والتطعيم وغيرها.", "formula": {"label": "قاعدة", "lines": ["جنسي: مشيج ذكري + مشيج أنثوي ← زيجوت", "لاجنسي: فرد واحد ← أفراد مطابقة له"]}, "vocab": [{"term": "الإخصاب", "def": "اتحاد المشيج الذكري بالأنثوي"}, {"term": "التكاثر اللاجنسي", "def": "يتم بفرد واحد دون أمشاج"}, {"term": "العقلة", "def": "جزء من ساق يُزرع فينمو نباتًا كاملًا"}, {"term": "التكاثر الخضري", "def": "تكاثر نباتي باستخدام أجزاء الأم"}], "predict": {"question": "النبات الذي ينمو من عقلة يكون:", "options": ["مطابقًا للنبات الأم", "مختلفًا عنه تمامًا", "يحمل نصف صفاته"], "answer": 0}, "flap": {"title": "لماذا؟", "text": "العقلة قطعة من جسم الأم، وخلاياها تنقسم انقسامًا متساويًا، فتحمل الصفات الوراثية نفسها دون اندماج أمشاج."}, "scene": {"id": "reproduction", "title": "جنسي ولاجنسي", "description": "زهرة تنتقل حبوب لقاحها إلى زهرة ثانية فتتكون بذرة وتنبت (جنسي)، وعقلة في كأس ماء تُخرج جذورًا (لاجنسي).", "hotspots": [{"id": "flower", "label": "الزهرة", "caption": "تنتقل حبوب اللقاح بين الزهرتين ويحدث الإخصاب، فتتكون بذرة."}, {"id": "seed", "label": "البذرة", "caption": "البذرة (ناتج التكاثر الجنسي) تنبت وتصبح بادرة تحمل صفات الأبوين."}, {"id": "cutting", "label": "العقلة", "caption": "العقلة (تكاثر خضري) تُخرج جذورًا في الماء وتصبح نباتًا مطابقًا للأم."}]}, "demo": [{"shot": "overview", "caption": "طريقتان للتكاثر: جنسي ولاجنسي."}, {"shot": "close", "caption": "حبوب اللقاح تنتقل إلى زهرة ثانية.", "trigger": "flower"}, {"shot": "low", "caption": "تتكون البذرة ثم تنبت.", "trigger": "seed"}, {"shot": "side", "caption": "والعقلة تنمو جذورًا في الماء.", "trigger": "cutting"}]}, {"id": "kinetic", "unit": 2, "page": 46, "title": "طاقة الحركة", "concept": "طاقة الحركة هي الطاقة التي يمتلكها الجسم بسبب حركته. تزداد بزيادة كتلة الجسم وبزيادة سرعته، وتتناسب مع مربع السرعة.", "formula": {"label": "معادلة", "lines": ["طاقة الحركة = ½ × ك × ع²", "الجول = كغم · م² / ث²"]}, "vocab": [{"term": "طاقة الحركة", "def": "الطاقة التي يمتلكها الجسم المتحرك"}, {"term": "الكتلة (ك)", "def": "مقدار المادة في الجسم، وتقاس بالكيلوغرام"}, {"term": "السرعة (ع)", "def": "المسافة المقطوعة في الثانية، وتقاس بـ م/ث"}, {"term": "الجول", "def": "وحدة قياس الطاقة"}], "predict": {"question": "إذا تضاعفت سرعة جسم مرتين وبقيت كتلته ثابتة، فإن طاقة حركته:", "options": ["تتضاعف مرتين", "تتضاعف 4 مرات", "لا تتغير"], "answer": 1}, "flap": {"title": "لماذا؟", "text": "السرعة في المعادلة مربعة: (2ع)² = 4ع². فمضاعفة السرعة مرتين تضاعف طاقة الحركة 4 مرات، ولهذا تكون الحوادث بسرعة عالية أشد خطرًا."}, "scene": {"id": "kinetic", "title": "الكرة وصندوق الرمل", "description": "كرتان (خفيفة وثقيلة) تسقطان في صندوق رمل من ارتفاع يضبطه عمود؛ عمق الانغراس يعكس طاقة الحركة، وجرّة تمتلئ بمقدارها.", "hotspots": [{"id": "small", "label": "الكرة الخفيفة", "caption": "كرة خفيفة (1 كغم): طاقة حركتها أقل، فتنغرس قليلًا."}, {"id": "big", "label": "الكرة الثقيلة", "caption": "كرة ثقيلة (3 كغم): طاقة حركتها أكبر عند السرعة نفسها، فتنغرس أعمق."}, {"id": "post", "label": "ارتفاع الإسقاط", "caption": "رفعتَ ارتفاع الإسقاط؛ تزداد السرعة عند الوصول فتزداد طاقة الحركة."}]}, "demo": [{"shot": "overview", "caption": "نختبر ما الذي تعتمد عليه طاقة الحركة."}, {"shot": "low", "caption": "كرة خفيفة تسقط وتنغرس قليلًا.", "trigger": "small"}, {"shot": "close", "caption": "كرة ثقيلة تنغرس أعمق وتملأ الجرّة أكثر.", "trigger": "big"}, {"shot": "side", "caption": "وبرفع الارتفاع تزداد السرعة والطاقة.", "trigger": "post"}]}, {"id": "potential", "unit": 2, "page": 49, "title": "طاقة الوضع", "concept": "طاقة الوضع الجذبية طاقة مختزنة في الجسم بسبب ارتفاعه عن سطح الأرض، وتزداد بزيادة كتلته وبزيادة ارتفاعه. وتُختزن الطاقة أيضًا في النابض المضغوط أو المشدود (طاقة الوضع المرونية).", "formula": {"label": "معادلة", "lines": ["طاقة الوضع = ك × ج × ع", "ج ≈ 10 نيوتن/كغم"]}, "vocab": [{"term": "طاقة الوضع", "def": "طاقة مختزنة بسبب موضع الجسم أو حالته"}, {"term": "الارتفاع (ع)", "def": "بُعد الجسم عن سطح الأرض بالمتر"}, {"term": "تسارع الجاذبية (ج)", "def": "مقدار شدة جذب الأرض، نحو 10 نيوتن/كغم"}, {"term": "طاقة الوضع المرونية", "def": "طاقة مختزنة في نابض مضغوط أو مشدود"}], "predict": {"question": "ما طاقة وضع جسم كتلته 2 كغم على ارتفاع 3 م؟ (ج = 10)", "options": ["6 جول", "60 جول", "15 جول"], "answer": 1}, "flap": {"title": "لماذا؟", "text": "ط = ك × ج × ع = 2 × 10 × 3 = 60 جول. كلما رفعنا الجسم أكثر أو كان أثقل بذلنا شغلًا أكبر، فاختزن طاقة أكبر."}, "scene": {"id": "potential", "title": "الصندوق والنابض", "description": "صندوق على رافعة يتغير ارتفاعه وكتلته، وجرّة تمتلئ بطاقة الوضع؛ ونابض يُضغط بالنقر ثم يقذف الكرة.", "hotspots": [{"id": "crate", "label": "الصندوق", "caption": "بدّلتَ كتلة الصندوق؛ طاقة الوضع تتناسب مع الكتلة."}, {"id": "lift", "label": "الرافعة", "caption": "رفعتَ الصندوق؛ طاقة الوضع تتناسب مع الارتفاع."}, {"id": "spring", "label": "النابض", "caption": "النابض المضغوط يختزن طاقة وضع مرونية، فتحرر وتقذف الكرة."}]}, "demo": [{"shot": "overview", "caption": "الطاقة تُخزَّن بالارتفاع أو بضغط النابض."}, {"shot": "low", "caption": "نغيّر كتلة الصندوق.", "trigger": "crate"}, {"shot": "close", "caption": "نرفعه إلى أعلى فتزداد طاقة وضعه.", "trigger": "lift"}, {"shot": "side", "caption": "والنابض المضغوط يقذف الكرة.", "trigger": "spring"}]}, {"id": "conservation", "unit": 2, "page": 53, "title": "قانون حفظ الطاقة", "concept": "الطاقة لا تفنى ولا تُستحدث من العدم، بل تتحول من شكل إلى آخر. في مجال الجاذبية تتحول طاقة الوضع إلى حركة والعكس، ويبقى مجموعهما (الطاقة الميكانيكية) ثابتًا إذا أهملنا الاحتكاك.", "formula": {"label": "قانون", "lines": ["ط م = ط ح + ط و = ثابت", "مثال: 12 = 5 + ط و ← ط و = 7 جول"]}, "vocab": [{"term": "الطاقة الميكانيكية", "def": "مجموع طاقة الحركة وطاقة الوضع"}, {"term": "التحول", "def": "انتقال الطاقة من شكل إلى آخر"}, {"term": "حفظ الطاقة", "def": "المجموع الكلي للطاقة يبقى ثابتًا"}, {"term": "الاحتكاك", "def": "قوة تحوّل جزءًا من الطاقة إلى حرارة"}], "predict": {"question": "عربة تنزل منحدرًا فتنقص طاقة وضعها. ماذا يحدث لطاقة حركتها؟", "options": ["تزداد بالمقدار نفسه", "تنقص كذلك", "تبقى ثابتة"], "answer": 0}, "flap": {"title": "لماذا؟", "text": "الطاقة الميكانيكية ثابتة، فما تخسره طاقة الوضع تكسبه طاقة الحركة. أعلى نقطة: كل الطاقة وضع. أسفل نقطة: كل الطاقة حركة."}, "scene": {"id": "conservation", "title": "مسار العربة", "description": "عربة على مسار متعرج تحاكي الفيزياء فعلًا؛ ثلاث جرار تعرض طاقة الوضع والحركة ومجموعهما الثابت.", "hotspots": [{"id": "cart", "label": "العربة", "caption": "أُطلقت العربة: طاقة الوضع تتحول إلى حركة وبالعكس، والمجموع ثابت."}, {"id": "flag", "label": "علَم الارتفاع", "caption": "غيّرتَ ارتفاع الانطلاق؛ كلما علت زادت الطاقة الميكانيكية الكلية."}, {"id": "total", "label": "جرّة المجموع", "caption": "جرّة المجموع تبقى ثابتة: ط م = ط ح + ط و."}]}, "demo": [{"shot": "overview", "caption": "عربة على مسار من الأعلى إلى الأسفل."}, {"shot": "low", "caption": "نرفع علَم الانطلاق ثم نطلق العربة.", "trigger": "flag"}, {"shot": "close", "caption": "تنزل فتتحول الوضع إلى حركة.", "trigger": "cart"}, {"shot": "side", "caption": "والمجموع في الجرّة الثالثة لا يتغير.", "trigger": "total"}]}, {"id": "electrons", "unit": 3, "page": 62, "title": "التوزيع الإلكتروني للذرة", "concept": "تتكون الذرة من نواة موجبة (بروتونات ونيوترونات) تدور حولها الإلكترونات السالبة في مستويات طاقة. السعة القصوى لمستوى الطاقة (ن) هي 2ن² إلكترونًا، ويمتلئ الأقرب إلى النواة أولًا.", "formula": {"label": "قاعدة", "lines": ["السعة القصوى = 2 ن²  (2، 8، 18 …)", "العدد الذري = عدد البروتونات = عدد الإلكترونات"]}, "vocab": [{"term": "مستوى الطاقة", "def": "منطقة حول النواة تدور فيها الإلكترونات"}, {"term": "العدد الذري", "def": "عدد بروتونات الذرة"}, {"term": "إلكترونات التكافؤ", "def": "إلكترونات المستوى الأخير"}, {"term": "التوزيع الإلكتروني", "def": "ترتيب الإلكترونات في مستويات الطاقة"}], "predict": {"question": "ما التوزيع الإلكتروني لذرة الكربون (العدد الذري 6)؟", "options": ["2 ، 4", "4 ، 2", "6"], "answer": 0}, "flap": {"title": "لماذا؟", "text": "المستوى الأول يتسع لإلكترونين فقط (2 × 1²) فيمتلئ أولًا، وتبقى أربعة إلكترونات في المستوى الثاني، فيكون التوزيع 2 ، 4."}, "scene": {"id": "electrons", "title": "نموذج الذرة", "description": "ذرة بنواة وحلقات إلكترونية تدور؛ زرّا + و − يغيّران العدد الذري من 1 إلى 20، والنقر على الإلكترونات يضيء إلكترونات التكافؤ.", "hotspots": [{"id": "plus", "label": "زر +", "caption": "أضفتَ بروتونًا وإلكترونًا؛ العنصر التالي في الجدول."}, {"id": "minus", "label": "زر −", "caption": "أنقصتَ العدد الذري؛ العنصر السابق في الجدول."}, {"id": "valence", "label": "إلكترونات التكافؤ", "caption": "أُضيئت إلكترونات التكافؤ في المستوى الأخير."}]}, "demo": [{"shot": "overview", "caption": "ذرة تدور إلكتروناتها في مستويات."}, {"shot": "close", "caption": "نضيف إلكترونًا فينتقل التوزيع.", "trigger": "plus"}, {"shot": "low", "caption": "ونضيف أخرى حتى يمتلئ المستوى.", "trigger": "plus"}, {"shot": "side", "caption": "المستوى الأخير هو إلكترونات التكافؤ.", "trigger": "valence"}]}, {"id": "periodic", "unit": 3, "page": 65, "title": "العناصر والجدول الدوري", "concept": "رُتبت العناصر في الجدول الدوري حسب العدد الذري؛ الصف الأفقي دورة، والعمود الرأسي مجموعة. رقم الدورة يساوي عدد مستويات الطاقة المشغولة، ورقم المجموعة (A) يساوي عدد إلكترونات التكافؤ.", "formula": {"label": "قاعدة", "lines": ["رقم الدورة = عدد مستويات الطاقة", "رقم المجموعة (A) = إلكترونات التكافؤ"]}, "vocab": [{"term": "الدورة", "def": "صف أفقي في الجدول الدوري"}, {"term": "المجموعة", "def": "عمود رأسي من عناصر متشابهة الخواص"}, {"term": "الغازات النبيلة", "def": "عناصر المجموعة 8A المستقرة"}, {"term": "الخواص الدورية", "def": "تشابه الخواص عند تكرار إلكترونات التكافؤ"}], "predict": {"question": "عنصر توزيعه الإلكتروني 2 ، 8 ، 1 يقع في:", "options": ["المجموعة 1A والدورة 3", "المجموعة 3A والدورة 1", "المجموعة 1A والدورة 1"], "answer": 0}, "flap": {"title": "لماذا؟", "text": "له ثلاثة مستويات فهو في الدورة 3، وفي مستواه الأخير إلكترون واحد فهو في المجموعة 1A. إنه الصوديوم (Na)."}, "scene": {"id": "periodic", "title": "جدول العناصر الأولى", "description": "العناصر العشرون الأولى أعمدة بارزة، ارتفاع كل عمود يساوي إلكترونات التكافؤ؛ النقر على عنصر يعرض توزيعه، ومؤشرا الدورة والمجموعة يضيئان صفًا وعمودًا.", "hotspots": [{"id": "tiles", "label": "العناصر", "caption": "اخترتَ عنصرًا؛ يظهر توزيعه الإلكتروني وموقعه."}, {"id": "period", "label": "مؤشر الدورة", "caption": "الدورة: الصف الأفقي، رقمها عدد مستويات الطاقة."}, {"id": "group", "label": "مؤشر المجموعة", "caption": "المجموعة: العمود الرأسي، رقمها عدد إلكترونات التكافؤ."}]}, "demo": [{"shot": "overview", "caption": "عناصر مرتبة بالعدد الذري."}, {"shot": "close", "caption": "نختار عنصرًا فيظهر توزيعه.", "trigger": "tiles"}, {"shot": "low", "caption": "الدورة هي الصف الأفقي.", "trigger": "period"}, {"shot": "side", "caption": "والمجموعة هي العمود الرأسي.", "trigger": "group"}]}, {"id": "formula", "unit": 3, "page": 72, "title": "الصيغة الكيميائية", "concept": "الصيغة الكيميائية تعبّر برموز العناصر عن نوع الذرات وعددها في المركب. تسعى الذرات إلى تركيب إلكتروني مستقر كالغاز النبيل، بفقد الإلكترونات أو كسبها أو المشاركة بها.", "formula": {"label": "مثال", "lines": ["Na⁺ + Cl⁻ ← NaCl", "Mg²⁺ + 2Cl⁻ ← MgCl₂"]}, "vocab": [{"term": "الصيغة الكيميائية", "def": "رموز تبين نوع الذرات وعددها في المركب"}, {"term": "الأيون", "def": "ذرة فقدت إلكترونات أو كسبتها فصارت مشحونة"}, {"term": "المركب", "def": "مادة من عنصرين أو أكثر متحدة بنسب ثابتة"}, {"term": "الغاز النبيل", "def": "عنصر مستقر مستواه الأخير ممتلئ"}], "predict": {"question": "ما صيغة المركب الناتج من اتحاد المغنيسيوم (إلكترونان في المستوى الأخير) مع الكلور (سبعة)؟", "options": ["MgCl", "MgCl₂", "Mg₂Cl"], "answer": 1}, "flap": {"title": "لماذا؟", "text": "المغنيسيوم يفقد إلكترونين، وكل كلور يكسب إلكترونًا واحدًا، فيلزم ذرتا كلور لتستقبلا الإلكترونين: Mg²⁺ + 2Cl⁻ = MgCl₂."}, "scene": {"id": "formula", "title": "نقل الإلكترونات", "description": "ذرات فلز ولافلز تتبادل إلكترونات التكافؤ بالنقر؛ تتحول إلى أيونات مشحونة، وتظهر لوحة الصيغة. زر يبدل المركب بين NaCl وMgCl₂ وNa₂O.", "hotspots": [{"id": "metal", "label": "ذرة الفلز", "caption": "الفلز يفقد إلكترونات التكافؤ فيصير أيونًا موجبًا."}, {"id": "switch", "label": "تبديل المركب", "caption": "تغيّر المركب؛ لاحظ عدد الذرات اللازم لتعادل الشحنات."}, {"id": "plate", "label": "لوحة الصيغة", "caption": "الصيغة الكيميائية تبين عدد كل نوع من الذرات."}]}, "demo": [{"shot": "overview", "caption": "فلز ولافلز قبل التفاعل."}, {"shot": "close", "caption": "الإلكترونات تنتقل من الفلز إلى اللافلز.", "trigger": "metal"}, {"shot": "low", "caption": "نبدّل المركب لنرى نسبًا أخرى.", "trigger": "switch"}, {"shot": "side", "caption": "اللوحة تلخص الصيغة الكيميائية.", "trigger": "plate"}]}, {"id": "fronts", "unit": 4, "page": 82, "title": "الكتل والجبهات الهوائية", "concept": "الكتلة الهوائية كتلة ضخمة من الهواء متجانسة في حرارتها ورطوبتها، تكتسب صفات المنطقة التي تتشكل فوقها. وعندما تلتقي كتلتان مختلفتان تنشأ بينهما جبهة هوائية تُنتج غيومًا وأمطارًا.", "formula": {"label": "قاعدة", "lines": ["جبهة باردة: هواء بارد يدفع الدافئ للأعلى بسرعة", "← غيوم ركامية ومطر غزير قصير"]}, "vocab": [{"term": "الكتلة الهوائية", "def": "كتلة ضخمة متجانسة الحرارة والرطوبة"}, {"term": "الجبهة الهوائية", "def": "منطقة التقاء كتلتين مختلفتين"}, {"term": "الجبهة الباردة", "def": "كتلة باردة تتقدم وتدفع الدافئة للأعلى"}, {"term": "الجبهة الدافئة", "def": "كتلة دافئة تتقدم وتصعد فوق الباردة"}], "predict": {"question": "كتلة باردة تتقدم وتدفع الهواء الدافئ إلى الأعلى بسرعة. ماذا تتكون؟", "options": ["جبهة باردة", "جبهة دافئة", "جبهة ساكنة"], "answer": 0}, "flap": {"title": "لماذا؟", "text": "الهواء البارد أكثف وأثقل، فيندس تحت الدافئ كالإسفين ويرفعه بسرعة، فيبرد الهواء الصاعد ويتكاثف بخاره إلى غيوم ركامية وأمطار."}, "scene": {"id": "fronts", "title": "مقطع في جبهة هوائية", "description": "مقطع عرضي بين كتلة باردة وأخرى دافئة؛ النقر على علامة الجبهة يبدل بين الباردة والدافئة والساكنة ويحرك الكتلة مع غيوم ومطر.", "hotspots": [{"id": "frontmark", "label": "علامة الجبهة", "caption": "بدّلتَ نوع الجبهة؛ لاحظ ميل السطح الفاصل وموضع المطر."}, {"id": "cold", "label": "الكتلة الباردة", "caption": "الكتلة الباردة كثيفة ثقيلة، تبقى قرب الأرض."}, {"id": "warm", "label": "الكتلة الدافئة", "caption": "الكتلة الدافئة أخف، تُدفع للأعلى فوق الباردة."}]}, "demo": [{"shot": "overview", "caption": "كتلتان بينهما جبهة هوائية."}, {"shot": "low", "caption": "الباردة تتقدم وتدفع الدافئة للأعلى.", "trigger": "frontmark"}, {"shot": "close", "caption": "فتتكون غيوم ويسقط المطر.", "trigger": "cold"}, {"shot": "side", "caption": "والدافئة أخف فترتفع فوق الباردة.", "trigger": "warm"}]}, {"id": "pressure", "unit": 4, "page": 89, "title": "المنخفضات والمرتفعات الجوية", "concept": "يتسخن سطح الأرض بدرجات متفاوتة فتتفاوت كثافة الهواء وينشأ ضغط جوي مرتفع (هواء بارد هابط وسماء صافية) ومنخفض (هواء دافئ صاعد وغيوم). وتهبّ الرياح من الضغط المرتفع إلى المنخفض.", "formula": {"label": "قاعدة", "lines": ["الرياح: من الضغط المرتفع (H) ← إلى المنخفض (L)", "فرق الضغط أكبر ← رياح أسرع"]}, "vocab": [{"term": "الضغط الجوي", "def": "وزن عمود الهواء فوق وحدة المساحة"}, {"term": "المنخفض الجوي", "def": "منطقة ضغط منخفض، هواؤها صاعد"}, {"term": "المرتفع الجوي", "def": "منطقة ضغط مرتفع، هواؤها هابط"}, {"term": "الرياح", "def": "حركة الهواء أفقيًا بسبب فرق الضغط"}], "predict": {"question": "المنخفض الجوي يرتبط عادة بـ:", "options": ["هواء صاعد وغيوم", "هواء هابط وسماء صافية", "لا علاقة له بالطقس"], "answer": 0}, "flap": {"title": "لماذا؟", "text": "الهواء الدافئ أخف فيصعد مخلّفًا ضغطًا منخفضًا. وفي أثناء صعوده يبرد فيتكاثف بخاره إلى غيوم وأمطار. أما الهواء الهابط فيجف ويصفو الجو."}, "scene": {"id": "pressure", "title": "خريطة ضغط ثلاثية الأبعاد", "description": "مرتفع (H) ومنخفض (L) على الخريطة؛ جسيمات الرياح تتدفق من H إلى L وتتسارع بزيادة فرق الضغط، وباروميتر يعرض القراءة.", "hotspots": [{"id": "high", "label": "مرتفع H", "caption": "رفعتَ الضغط في المرتفع؛ يزداد فرق الضغط فتشتد الرياح."}, {"id": "low", "label": "منخفض L", "caption": "خفضتَ الضغط في المنخفض؛ يزداد صعود الهواء والغيوم."}, {"id": "baro", "label": "الباروميتر", "caption": "الباروميتر يقيس الضغط الجوي؛ أُعيدت القراءة إلى 1013 هكتوباسكال."}]}, "demo": [{"shot": "overview", "caption": "مرتفع جوي ومنخفض جوي."}, {"shot": "close", "caption": "نرفع الضغط في المرتفع.", "trigger": "high"}, {"shot": "low", "caption": "ونخفضه في المنخفض فتشتد الرياح.", "trigger": "low"}, {"shot": "side", "caption": "والباروميتر يقيس الضغط.", "trigger": "baro"}]}, {"id": "station", "unit": 4, "page": 92, "title": "الرصد الجوي", "concept": "الرصد الجوي هو متابعة عناصر الطقس وتسجيلها بأجهزة، وعلى أساسه تُبنى التنبؤات الجوية. يقيس ميزان الحرارة الحرارة، والباروميتر الضغط، والأنيمومتر سرعة الرياح، والهيجرومتر الرطوبة.", "formula": {"label": "قاعدة", "lines": ["كمية المطر = ارتفاع الماء في المقياس (ملم)", "رصد منتظم ← تنبؤ أدق"]}, "vocab": [{"term": "الأنيمومتر", "def": "جهاز لقياس سرعة الرياح"}, {"term": "دوارة الرياح", "def": "جهاز يحدد اتجاه الرياح"}, {"term": "الباروميتر", "def": "جهاز لقياس الضغط الجوي"}, {"term": "الهيجرومتر", "def": "جهاز لقياس الرطوبة النسبية"}], "predict": {"question": "أي جهاز يقيس سرعة الرياح؟", "options": ["الأنيمومتر", "الباروميتر", "الهيجرومتر"], "answer": 0}, "flap": {"title": "لماذا؟", "text": "تدور كؤوس الأنيمومتر أسرع كلما اشتدت الرياح، فيُحسب عدد دوراتها ليعطي سرعة الرياح. الباروميتر للضغط والهيجرومتر للرطوبة."}, "scene": {"id": "station", "title": "محطة أرصاد صغيرة", "description": "محطة بميزان حرارة سائله يرتفع بالشمس، وأنيمومتر ودوارة رياح تدوران بالهبّات، ومقياس مطر يمتلئ من سحابة.", "hotspots": [{"id": "thermo", "label": "ميزان الحرارة", "caption": "ترتفع الحرارة بالشمس فيرتفع سائل الميزان."}, {"id": "anemo", "label": "الأنيمومتر", "caption": "هبّت الرياح؛ كؤوس الأنيمومتر تدور أسرع وتزداد سرعة الرياح المقيسة."}, {"id": "rain", "label": "مقياس المطر", "caption": "هطل المطر؛ ارتفاع الماء في المقياس يبين الكمية بالملّيمتر."}]}, "demo": [{"shot": "overview", "caption": "محطة أرصاد صغيرة بأجهزتها."}, {"shot": "low", "caption": "الشمس ترفع الحرارة.", "trigger": "thermo"}, {"shot": "close", "caption": "والرياح تدير الأنيمومتر.", "trigger": "anemo"}, {"shot": "side", "caption": "والمطر يملأ المقياس.", "trigger": "rain"}]}]};
+window.LESSONS=window.BOOK.lessons;
+'use strict';
+const W=4.2,H=5.5,PY=0.3,CW=1260,CH=1650;
+const $=s=>document.querySelector(s);
+const LS=window.BOOK.lessons, UN=window.BOOK.book.units;
+const mqReduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ST={i:0,busy:false,demo:null,snd:false,hc:false,reduce:mqReduce,touched:new Set(),sel:-1,flapOpen:false,stamp:0};
+const renderer=new THREE.WebGLRenderer({canvas:$('#gl'),antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x2a211a);
+const camera=new THREE.PerspectiveCamera(40,1,0.1,100);
+const maxAniso=renderer.capabilities.getMaxAnisotropy();
+// ---------- lights
+scene.add(new THREE.HemisphereLight(0xfff1d6,0x5a4a3c,0.78));
+const sun=new THREE.DirectionalLight(0xffe2b0,0.36);sun.position.set(-6,14,6);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-10;sc.right=10;sc.top=8;sc.bottom=-8;sc.near=1;sc.far=40;sun.shadow.bias=-0.0005;sun.shadow.radius=3;
+scene.add(sun);
+const blinds=new THREE.Group();
+for(let i=0;i<9;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(40,0.12,0.32),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));m.position.set(-3.5,9.5,-6+i*1.9);m.castShadow=true;m.rotation.x=0.4;blinds.add(m);}
+blinds.position.set(-1.5,0,2.2);scene.add(blinds);
+// ---------- desk
+function noiseTex(base,amt,size=512){const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,size,size);
+ const d=x.getImageData(0,0,size,size);for(let i=0;i<d.data.length;i+=4){const n=(Math.random()-.5)*amt;d.data[i]+=n;d.data[i+1]+=n;d.data[i+2]+=n;}x.putImageData(d,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=maxAniso;return t;}
+const deskTex=noiseTex('#5b4634',26);deskTex.repeat.set(5,5);
+const desk=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({map:deskTex,roughness:.95}));
+desk.rotation.x=-Math.PI/2;desk.position.y=-0.06;desk.receiveShadow=true;scene.add(desk);
+// ---------- ink materials
+const INK=0x1a1410;
+const inkVS=`varying vec3 vN;varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`;
+const inkFS=`uniform vec3 uC;uniform vec3 uInk;uniform vec3 uFC;uniform float uFill;uniform float uFillOn;uniform float uGlow;uniform vec3 uGC;uniform float uHatch;uniform float uAlpha;
+varying vec3 vN;varying vec3 vW;
+void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;vec3 L=normalize(vec3(-.5,.8,.45));float d=dot(n,L)*.5+.5;
+vec3 col=uC;
+if(uFillOn>.5&&vW.y<uFill){col=mix(uFC,uFC*1.25,step(.5,fract((vW.x+vW.z)*3.)));d=.8;}
+float p=gl_FragCoord.x+gl_FragCoord.y;float q=gl_FragCoord.x-gl_FragCoord.y;float h=0.;
+if(uHatch>0.){if(d<.62&&mod(p,6.)<1.2)h=1.;if(d<.38&&mod(q,6.)<1.2)h=1.;if(d<.2&&mod(p,3.)<1.)h=1.;}
+col=mix(col,uInk,h*.55);col*=.78+.3*d;
+col=mix(col,uGC,uGlow*.55);col+=uGC*uGlow*.25;
+gl_FragColor=vec4(col,uAlpha);}`;
+function inkMat(color,o={}){return new THREE.ShaderMaterial({vertexShader:inkVS,fragmentShader:inkFS,transparent:(o.alpha??1)<1,side:o.side??THREE.DoubleSide,
+ uniforms:{uC:{value:new THREE.Color(color)},uInk:{value:new THREE.Color(INK)},uFC:{value:new THREE.Color(o.fill||0x3a8fd0)},uFill:{value:-9},uFillOn:{value:o.fillOn?1:0},uGlow:{value:0},uGC:{value:new THREE.Color(o.glow||0xffc83a)},uHatch:{value:o.hatch===false?0:1},uAlpha:{value:o.alpha??1}}});}
+const hullMats={};
+function hullMat(t){return hullMats[t]||(hullMats[t]=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{},vertexShader:`void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position+normal*${t.toFixed(4)},1.);}`,fragmentShader:`void main(){gl_FragColor=vec4(.102,.078,.063,1.);}`}));}
+const edgeMat=new THREE.LineBasicMaterial({color:INK});
+// mk: inked mesh. o.hull: outline thickness (smooth shapes), o.edges angle threshold
+function mk(geo,color,o={}){const m=new THREE.Mesh(geo,inkMat(color,o));m.castShadow=o.cast!==false;m.userData.ink=true;
+ if(o.edges!==false){const e=new THREE.LineSegments(new THREE.EdgesGeometry(geo,o.edges||28),edgeMat);m.add(e);}
+ if(o.hull){const h=new THREE.Mesh(geo,hullMat(o.hull));h.userData.hull=true;m.add(h);}
+ return m;}
+const box=(w,h,d,c,o)=>mk(new THREE.BoxGeometry(w,h,d),c,o);
+const cyl=(rt,rb,h,c,o={})=>mk(new THREE.CylinderGeometry(rt,rb,h,o.seg||28),c,Object.assign({hull:.02},o));
+const sph=(r,c,o={})=>mk(new THREE.SphereGeometry(r,o.seg||24,o.seg?o.seg:16),c,Object.assign({hull:Math.min(.03,r*.18)},o));
+const cone=(r,h,c,o={})=>mk(new THREE.ConeGeometry(r,h,o.seg||24),c,Object.assign({hull:.018},o));
+const tor=(r,t,c,o={})=>mk(new THREE.TorusGeometry(r,t,10,o.seg||36),c,Object.assign({hull:.012},o));
+function glass(r,h,col=0xbfe3f2){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,28,1,true),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false}));
+ const e=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.CylinderGeometry(r,r,h,28,1,false),20),edgeMat);m.add(e);m.position.y=h/2;return m;}
+// jar: glass + liquid, y from 0..h
+function jar(r,h,liq=0xe0572e){const g=new THREE.Group();const base=cyl(r*1.05,r*1.05,.05,0xe9dfc8,{hull:.01});base.position.y=.025;g.add(base);
+ const liquid=mk(new THREE.CylinderGeometry(r*.92,r*.92,h,24),liq,{edges:false,cast:false,hatch:false});liquid.position.y=0.05;liquid.scale.y=.001;g.add(liquid);
+ const gl=glass(r,h);gl.position.y=h/2+.05;g.add(gl);
+ for(let i=1;i<5;i++){const t=new THREE.Mesh(new THREE.BoxGeometry(r*.35,.012,.012),new THREE.MeshBasicMaterial({color:INK}));t.position.set(r,.05+h*i/5,0);g.add(t);}
+ g.userData.level=0;g.setLevel=f=>{f=Math.max(.001,Math.min(1,f));g.userData.level=f;liquid.scale.y=f;liquid.position.y=.05+h*f/2;};g.liquid=liquid;g.H=h;return g;}
+function label3(text,size=.5,col='#1d1812',font='bold 56px Amiri'){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.font=font;x.direction='rtl';x.textAlign='center';x.textBaseline='middle';x.fillStyle=col;x.fillText(text,256,64);
+ const t=new THREE.CanvasTexture(c);t.anisotropy=maxAniso;const m=new THREE.Mesh(new THREE.PlaneGeometry(size*4,size),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));m.userData.redraw=(s,c2)=>{x.clearRect(0,0,512,128);x.fillStyle=c2||col;x.fillText(s,256,64);t.needsUpdate=true;};return m;}
+function sprite(text,size=.5,col){const m=label3(text,size,col);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:m.material.map,transparent:true,depthWrite:false}));s.scale.set(size*4,size,1);s.userData.redraw=m.userData.redraw;return s;}
+const lerp=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function disposeTree(o){o.traverse(n=>{if(n.geometry&&!n.userData.shared)n.geometry.dispose();if(n.material&&n.material.map)n.material.map.dispose();});}
+function glowTo(obj,v){obj.traverse(n=>{if(n.material&&n.material.uniforms&&n.material.uniforms.uGlow)n.material.uniforms.uGlow.value=v;});}
+function setHatch(obj,v){}
+// ---------- book
+const book=new THREE.Group();scene.add(book);
+const clothTex=noiseTex('#d6a92e',18,256);clothTex.repeat.set(3,3);
+const cloth=new THREE.MeshStandardMaterial({map:clothTex,roughness:.9,color:0xffffff});
+const cov=new THREE.Mesh(new THREE.BoxGeometry(2*W+.3,.1,H+.34),cloth);cov.position.set(0,PY-.32,0);cov.receiveShadow=true;cov.castShadow=true;book.add(cov);
+const spine=new THREE.Mesh(new THREE.BoxGeometry(.34,.12,H+.34),new THREE.MeshStandardMaterial({color:0xc29a22,roughness:.85}));spine.position.set(0,PY-.31,0);book.add(spine);
+const edgeTex=(()=>{const c=document.createElement('canvas');c.width=8;c.height=64;const x=c.getContext('2d');x.fillStyle='#efe6d0';x.fillRect(0,0,8,64);x.fillStyle='#c9bd9f';for(let i=0;i<64;i+=3)x.fillRect(0,i,8,1);const t=new THREE.CanvasTexture(c);return t;})();
+const stackMat=new THREE.MeshStandardMaterial({map:edgeTex,roughness:.9});
+[-1,1].forEach(s=>{const b=new THREE.Mesh(new THREE.BoxGeometry(W-.02,.24,H-.04),stackMat);b.position.set(s*W/2,PY-.19,0);b.receiveShadow=true;b.castShadow=true;book.add(b);});
+function pageGeo(side){const g=new THREE.PlaneGeometry(W,H,56,1);g.rotateX(-Math.PI/2);const p=g.attributes.position;
+ for(let i=0;i<p.count;i++){const x=p.getX(i)+side*W/2;const d=Math.abs(x);p.setX(i,x);p.setY(i,PY-.05*Math.exp(-d/.55));}
+ g.computeVertexNormals();return g;}
+function canvasTex(){const c=document.createElement('canvas');c.width=CW;c.height=CH;const t=new THREE.CanvasTexture(c);t.anisotropy=maxAniso;t.encoding=THREE.sRGBEncoding;return {c,x:c.getContext('2d'),t};}
+const TL=canvasTex(),TR=canvasTex();
+const pageL=new THREE.Mesh(pageGeo(-1),new THREE.MeshStandardMaterial({map:TL.t,roughness:.9}));
+const pageR=new THREE.Mesh(pageGeo(1),new THREE.MeshStandardMaterial({map:TR.t,roughness:.9}));
+[pageL,pageR].forEach(p=>{p.receiveShadow=true;book.add(p);});
+// ribbon
+{const g=new THREE.PlaneGeometry(.16,1.9,1,24);g.rotateX(-Math.PI/2);const p=g.attributes.position;for(let i=0;i<p.count;i++){const z=p.getZ(i)+H/2+.5-.2;p.setZ(i,z);const over=Math.max(0,z-H/2);p.setY(i,over<.14?PY+.012:Math.max(-.04,PY-.2-over*.0));p.setX(i,p.getX(i)+.28+Math.sin(z*1.2)*.03*over);}
+ g.computeVertexNormals();const r=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x2b5fa8,roughness:.7,side:THREE.DoubleSide}));r.castShadow=true;book.add(r);}
+// page leaf for turning
+const LEAFN=40;
+function leafGeo(back){const g=new THREE.PlaneGeometry(W,H,LEAFN,1);g.rotateX(-Math.PI/2);const p=g.attributes.position,uv=g.attributes.uv;
+ for(let i=0;i<p.count;i++){const x=p.getX(i)+W/2;p.setX(i,x);if(back)uv.setX(i,1-x/W);}g.userData={x0:Array.from({length:p.count},(_,i)=>p.getX(i))};return g;}
+const leafF=new THREE.Mesh(leafGeo(false),new THREE.MeshStandardMaterial({map:TR.t,roughness:.9,side:THREE.FrontSide}));
+const TB=canvasTex();
+const leafB=new THREE.Mesh(leafGeo(true),new THREE.MeshStandardMaterial({map:TB.t,roughness:.9,side:THREE.BackSide}));
+// after flipping about the spine the back face points up; its uv must follow left-page uv orientation
+[leafF,leafB].forEach(l=>{l.castShadow=true;l.visible=false;l.frustumCulled=false;book.add(l);});
+function setLeaf(t){ // t: 0 flat on right .. 1 flat on left
+ const th=t*Math.PI,curl=Math.sin(t*Math.PI)*.55;[leafF,leafB].forEach(l=>{const p=l.geometry.attributes.position,x0=l.geometry.userData.x0;
+  for(let i=0;i<p.count;i++){const x=x0[i];const a=th+curl*(x/W);const y0=PY+.02;p.setX(i,x*Math.cos(a));p.setY(i,y0+x*Math.sin(a));}
+  p.needsUpdate=true;l.geometry.computeVertexNormals();});}
+setLeaf(0);
+
+// ---------- progress per lesson
+const PROG={};LS.forEach(l=>PROG[l.id]={sel:-1,touched:new Set(),done:false,flap:false});
+const pal=()=>ST.hc?{paper:'#ffffff',ink:'#000',ink2:'#000',acc:'#b00000',blue:'#00349a',green:'#006a2a',box:'#fff'}:{paper:'#f4ead4',ink:'#1d1812',ink2:'#4a3f33',acc:'#c8402b',blue:'#2d5a8c',green:'#2f7a3c',box:'#fbf4e2'};
+let paperCache=null;
+function paperBase(){const key=ST.hc?'hc':'n';if(paperCache&&paperCache.key===key)return paperCache.c;
+ const c=document.createElement('canvas');c.width=CW;c.height=CH;const x=c.getContext('2d');x.fillStyle=pal().paper;x.fillRect(0,0,CW,CH);
+ if(!ST.hc){const d=x.getImageData(0,0,CW,CH);for(let i=0;i<d.data.length;i+=4){const n=(Math.random()-.5)*10;d.data[i]+=n;d.data[i+1]+=n;d.data[i+2]+=n;}x.putImageData(d,0,0);}
+ paperCache={key,c};return c;}
+function wrapLines(x,text,maxW){const words=text.split(' ');const out=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(x.measureText(t).width>maxW&&cur){out.push(cur);cur=w;}else cur=t;}if(cur)out.push(cur);return out;}
+function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
+let regions=[];let dirtyL=true;
+const REQ=()=>LS[ST.i].scene.hotspots.length;
+const faceFont=(sz,b)=>`${b?'bold ':''}${sz}px Amiri, 'Noto Naskh Arabic', serif`;
+const handFont=sz=>`${sz}px 'Aref Ruqaa', Amiri, serif`;
+function drawLeft(T=TL){
+ const L=LS[ST.i],P=PROG[L.id],c=pal(),x=T.x;const reg=[];
+ x.setTransform(1,0,0,1,0,0);x.drawImage(paperBase(),0,0);x.direction='rtl';x.textAlign='right';x.textBaseline='alphabetic';
+ const R=1170,M=90,CWd=1080;
+ // gutter shade
+ const gr=x.createLinearGradient(CW,0,CW-150,0);gr.addColorStop(0,'rgba(60,40,20,.28)');gr.addColorStop(1,'rgba(60,40,20,0)');x.fillStyle=gr;x.fillRect(CW-150,0,150,CH);
+ x.fillStyle=c.blue;x.font=handFont(32);x.fillText(`الوحدة ${UN[L.unit-1].n} · ${UN[L.unit-1].title}`,R,84);
+ x.fillStyle=c.ink;let fs=78;x.font=faceFont(fs,true);while(x.measureText(L.title).width>820&&fs>40){fs-=3;x.font=faceFont(fs,true);}x.fillText(L.title,R,178);
+ x.strokeStyle=c.acc;x.lineWidth=5;x.beginPath();x.moveTo(R,200);x.bezierCurveTo(R-200,210,R-420,192,R-600,204);x.stroke();
+ // concept
+ x.fillStyle=c.ink;x.font=faceFont(34);let y=272;for(const ln of wrapLines(x,L.concept,CWd)){x.fillText(ln,R,y);y+=50;}
+ // formula box
+ const fy=Math.max(y-10,500),fl=L.formula.lines.length,fh=36+fl*52;
+ rr(x,M,fy,CWd,fh,14);x.fillStyle=c.box;x.fill();x.setLineDash([14,8]);x.lineWidth=3;x.strokeStyle=c.ink;x.stroke();x.setLineDash([]);
+ x.fillStyle=c.acc;rr(x,R-110,fy-18,110,36,18);x.fill();x.fillStyle='#fff';x.textAlign='center';x.font=faceFont(26,true);x.fillText(L.formula.label,R-55,fy+8);x.textAlign='right';
+ x.fillStyle=c.ink;x.font=faceFont(35,true);L.formula.lines.forEach((t,i)=>x.fillText(t,R-24,fy+58+i*52));
+ // vocab
+ y=fy+fh+52;x.fillStyle=c.blue;x.font=handFont(34);x.fillText('مفردات الدرس',R,y);y+=38;
+ x.font=faceFont(29);
+ for(const v of L.vocab){x.font=faceFont(29,true);const tw=x.measureText(v.term+' : ').width;x.fillStyle=c.acc;x.fillText(v.term+' :',R,y);
+  x.font=faceFont(29);x.fillStyle=c.ink2;const lines=wrapLines(x,v.def,CWd-tw-6);x.fillText(lines[0],R-tw,y);
+  for(let k=1;k<lines.length;k++){y+=40;x.fillText(lines[k],R-tw,y);}y+=46;}
+ // quiz
+ const qy=Math.max(y+12,1010);x.fillStyle=c.blue;x.font=handFont(34);x.fillText('توقّع قبل أن تجرّب',R,qy);
+ x.fillStyle=c.ink;x.font=faceFont(32,true);let qyy=qy+46;for(const ln of wrapLines(x,L.predict.question,CWd)){x.fillText(ln,R,qyy);qyy+=44;}
+ const mark=['أ','ب','ج'];qyy-=10;
+ L.predict.options.forEach((o,i)=>{const oy=qyy+i*58;const sel=P.sel===i,ans=L.predict.answer===i;
+  rr(x,M+20,oy,CWd-20,50,25);x.fillStyle=P.sel<0?'rgba(255,255,255,.35)':(sel&&ans||P.sel>=0&&ans)?'rgba(60,150,80,.22)':sel?'rgba(200,64,43,.2)':'rgba(255,255,255,.2)';x.fill();
+  x.lineWidth=sel?4:2;x.strokeStyle=sel?(ans?c.green:c.acc):c.ink;x.stroke();
+  x.fillStyle=c.ink;x.font=faceFont(30,sel);x.fillText(`${mark[i]}) ${o}`,R-22,oy+36);
+  if(P.sel>=0&&ans){x.fillStyle=c.green;x.textAlign='left';x.fillText('✓',M+50,oy+38);x.textAlign='right';}
+  if(sel&&!ans){x.fillStyle=c.acc;x.textAlign='left';x.fillText('✗',M+50,oy+38);x.textAlign='right';}
+  reg.push({x:M+20,y:oy,w:CWd-20,h:50,fn:()=>selectOpt(i)});});
+ // flap area (explanation printed beneath the flap)
+ const FY=1372,FH=238;rr(x,M,FY,CWd,FH,12);x.fillStyle=c.box;x.fill();x.lineWidth=3;x.strokeStyle=c.ink;x.stroke();
+ x.fillStyle=c.green;x.font=handFont(32);x.fillText('لماذا؟',R-20,FY+44);x.fillStyle=c.ink;x.font=faceFont(29);let fy2=FY+88;
+ for(const ln of wrapLines(x,L.flap.text,CWd-48).slice(0,4)){x.fillText(ln,R-24,fy2);fy2+=40;}
+ // stamp
+ const cx=185,cy=170,r=88,req=REQ(),n=P.touched.size;x.save();x.translate(cx,cy);
+ x.setLineDash([10,8]);x.lineWidth=4;x.strokeStyle=c.ink2;x.beginPath();x.arc(0,0,r,0,7);x.stroke();x.setLineDash([]);
+ if(!P.done){x.textAlign='center';x.fillStyle=c.ink2;x.font=faceFont(26);x.fillText('جرّب الرسوم',0,-6);x.font=faceFont(40,true);x.fillText(`${n} / ${req}`,0,44);}
+ else{const s=ST.stampAnim??1;x.rotate(-.21);x.scale(1+(1-s)*.8,1+(1-s)*.8);x.globalAlpha=Math.min(1,s*1.4);x.strokeStyle=c.acc;x.lineWidth=7;x.beginPath();x.arc(0,0,r-2,0,7);x.stroke();x.lineWidth=3;x.beginPath();x.arc(0,0,r-14,0,7);x.stroke();
+  x.fillStyle=c.acc;x.textAlign='center';x.font=handFont(46);x.fillText('أُنجز',0,6);x.font=faceFont(34,true);x.fillText('✓',0,52);}
+ x.restore();
+ x.textAlign='center';x.fillStyle=c.ink2;x.font=faceFont(28);x.fillText(String(L.page),CW/2-60,CH-26);
+ T.t.needsUpdate=true;if(T===TL){dirtyL=false;regions=reg;}}
+function drawRight(labels,title,fig,T=TR){
+ const c=pal(),x=T.x;x.setTransform(1,0,0,1,0,0);x.drawImage(paperBase(),0,0);x.direction='rtl';
+ const gr=x.createLinearGradient(0,0,150,0);gr.addColorStop(0,'rgba(60,40,20,.28)');gr.addColorStop(1,'rgba(60,40,20,0)');x.fillStyle=gr;x.fillRect(0,0,150,CH);
+ x.fillStyle=c.ink2;x.globalAlpha=.16;for(let gx=90;gx<CW-60;gx+=60)for(let gy=120;gy<CH-120;gy+=60){x.fillRect(gx,gy,3,3);}x.globalAlpha=1;
+ x.textAlign='right';x.fillStyle=c.ink;x.font=faceFont(58,true);x.fillText(title,1170,150);
+ x.strokeStyle=c.acc;x.lineWidth=5;x.beginPath();x.moveTo(1170,176);x.bezierCurveTo(950,186,780,168,600,180);x.stroke();
+ x.font=handFont(30);x.fillStyle=c.blue;x.fillText('انقر على الرسم لتجرّبه',1170,226);
+ const px=u=>u/W*CW,pz=v=>(v+H/2)/H*CH;
+ (labels||[]).forEach(l=>{const a=[px(l.x),pz(l.z)];x.font=handFont(l.size||40);x.fillStyle=c.ink;x.textAlign='center';x.fillText(l.t,a[0],a[1]);
+  if(l.to){const b=[px(l.to[0]),pz(l.to[1])];const tw=x.measureText(l.t).width/2;const sx=a[0]+(b[0]<a[0]?-tw:tw)*.7,sy=a[1]+10;
+   x.strokeStyle=c.ink;x.lineWidth=3;x.beginPath();x.moveTo(sx,sy);x.quadraticCurveTo((sx+b[0])/2+14,(sy+b[1])/2-18,b[0],b[1]);x.stroke();
+   const ang=Math.atan2(b[1]-(sy+b[1])/2+18,b[0]-(sx+b[0])/2-14);x.beginPath();x.moveTo(b[0],b[1]);x.lineTo(b[0]-18*Math.cos(ang-.45),b[1]-18*Math.sin(ang-.45));x.moveTo(b[0],b[1]);x.lineTo(b[0]-18*Math.cos(ang+.45),b[1]-18*Math.sin(ang+.45));x.stroke();}});
+ x.textAlign='center';x.fillStyle=c.ink2;x.font=faceFont(28);x.fillText(String(LS[ST.i].page+1),CW/2+60,CH-26);
+ x.font=handFont(30);x.fillStyle=c.acc;x.fillText(fig||'',CW/2,CH-80);
+ T.t.needsUpdate=true;}
+// ---------- flap
+const FLAP={w:CWd1(),L:238/CH*H,hz:-H/2+1610/CH*H,cx:-W+630/CW*W};function CWd1(){return 1080/CW*W;}
+const flapGrp=new THREE.Group();flapGrp.position.set(FLAP.cx,PY+.014,FLAP.hz);book.add(flapGrp);
+const FT=(()=>{const c=document.createElement('canvas');c.width=1024;c.height=Math.round(1024*FLAP.L/FLAP.w);return {c,x:c.getContext('2d'),t:new THREE.CanvasTexture(c)};})();
+function drawFlapTex(){const x=FT.x,c=FT.c,p=pal(),open=PROG[LS[ST.i].id].sel>=0;x.fillStyle=ST.hc?'#ddd':'#d3b98a';x.fillRect(0,0,c.width,c.height);
+ x.strokeStyle=p.ink;x.lineWidth=6;x.setLineDash([22,12]);x.strokeRect(14,14,c.width-28,c.height-28);x.setLineDash([]);
+ x.direction='rtl';x.textAlign='center';x.fillStyle=p.ink;x.font='bold 64px Amiri, serif';x.fillText(open?'ارفع الغطاء: لماذا؟':'الغطاء مقفل',c.width/2,c.height/2-4);
+ x.font="38px 'Aref Ruqaa', Amiri, serif";x.fillStyle=p.ink2;x.fillText(open?'انقر لتقرأ التفسير':'اختر توقّعك أولًا من الأسئلة أعلاه',c.width/2,c.height/2+56);FT.t.needsUpdate=true;}
+{const g=new THREE.PlaneGeometry(FLAP.w,FLAP.L);g.rotateX(-Math.PI/2);g.translate(0,0,-FLAP.L/2);
+ FT.t.anisotropy=maxAniso;const f=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:FT.t,roughness:.9,side:THREE.FrontSide}));f.castShadow=true;f.receiveShadow=true;
+ const b=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xb99a68,roughness:.95,side:THREE.BackSide}));b.castShadow=true;
+ f.userData.flap=true;b.userData.flap=true;flapGrp.add(f,b);}
+function setFlap(open,instant){const a=open?3.0:0;ST.flapOpen=open;PROG[LS[ST.i].id].flap=open;
+ if(instant||ST.reduce)flapGrp.rotation.x=a;else gsap.to(flapGrp.rotation,{x:a,duration:open?.9:.6,ease:open?'power2.out':'power2.inOut'});}
+function selectOpt(i){const P=PROG[LS[ST.i].id];if(P.sel>=0)return;P.sel=i;dirtyL=true;drawFlapTex();sfx(i===LS[ST.i].predict.answer?'ok':'no');
+ caption(i===LS[ST.i].predict.answer?'إجابة صحيحة! جرّب الرسم ثم ارفع الغطاء.':'لنختبر توقّعك بالرسم، ثم ارفع الغطاء لتعرف لماذا.');}
+function flapTap(){const P=PROG[LS[ST.i].id];if(P.sel<0){caption('اختر توقّعك أولًا ثم يُفتح الغطاء.');if(!ST.reduce)gsap.fromTo(flapGrp.rotation,{x:0},{x:.16,duration:.12,yoyo:true,repeat:3});sfx('no');return;}
+ setFlap(!ST.flapOpen);sfx('flap');}
+function touch(id){const L=LS[ST.i],P=PROG[L.id];if(P.touched.has(id))return;P.touched.add(id);dirtyL=true;
+ if(P.touched.size>=REQ()&&!P.done){P.done=true;ST.stampAnim=0;sfx('stamp');if(ST.reduce){ST.stampAnim=1;}else gsap.to(ST,{stampAnim:1,duration:.7,ease:'back.out(2)',onUpdate:()=>dirtyL=true,onComplete:()=>{ST.stampAnim=1;dirtyL=true;}});}}
+
+// ---------- sound / caption
+let AC=null;function sfx(k){if(!ST.snd)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime;
+ const tone=(f,d,type='sine',v=.12,at=0)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t+at);g.gain.exponentialRampToValueAtTime(.001,t+at+d);o.connect(g).connect(AC.destination);o.start(t+at);o.stop(t+at+d);};
+ const noise=(d,v=.1)=>{const b=AC.createBuffer(1,AC.sampleRate*d,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length);const s=AC.createBufferSource(),g=AC.createGain(),f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=2200;g.gain.value=v;s.buffer=b;s.connect(f).connect(g).connect(AC.destination);s.start(t);};
+ ({ok:()=>{tone(660,.15);tone(880,.25,'sine',.12,.12)},no:()=>tone(180,.3,'triangle',.14),flap:()=>noise(.3,.12),flip:()=>noise(.7,.14),tap:()=>tone(520,.1,'triangle',.1),pop:()=>tone(300,.12,'square',.05),stamp:()=>{tone(110,.35,'sine',.3);noise(.1,.1)}})[k]?.();}catch(e){}}
+let capT=0;function caption(t,ms=3200){const e=$('#cap');e.textContent=t;e.classList.add('on');clearTimeout(capT);if(ms)capT=setTimeout(()=>e.classList.remove('on'),ms);}
+// ---------- camera
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.dampingFactor=.08;controls.minDistance=4;controls.maxDistance=34;controls.minPolarAngle=.08;controls.maxPolarAngle=1.3;controls.screenSpacePanning=false;controls.rotateSpeed=.7;
+const DEF={p:new THREE.Vector3(),t:new THREE.Vector3(0,.3,.3)};
+function calcDef(){const a=innerWidth/innerHeight,d=Math.max(10.4,9.4/(0.728*a));DEF.p.set(0,.3+d*Math.cos(.52),.3+d*Math.sin(.52));}
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();calcDef();if(!ST.moved){camera.position.copy(DEF.p);controls.target.copy(DEF.t);}}
+addEventListener('resize',resize);
+function flyTo(p,t,dur,ease='power2.inOut'){return new Promise(res=>{if(ST.reduce||dur<=0){camera.position.set(...p);controls.target.set(...t);controls.update();res();return;}
+ const tl=gsap.timeline({onComplete:res});tl.to(camera.position,{x:p[0],y:p[1],z:p[2],duration:dur,ease,onUpdate:()=>controls.update()},0).to(controls.target,{x:t[0],y:t[1],z:t[2],duration:dur,ease},0);ST.camTl=tl;});}
+function resetView(){stopDemo(true);ST.moved=false;const was=controls.enabled;controls.enabled=false;flyTo(DEF.p.toArray(),DEF.t.toArray(),1.1).then(()=>{controls.enabled=!ST.busy;});}
+// clamp pan so the book stays in reach
+function clampTarget(){const t=controls.target,o=t.clone();t.x=clamp(t.x,-7,7);t.z=clamp(t.z,-5,5);t.y=clamp(t.y,0,3);camera.position.add(t.clone().sub(o));if(camera.position.y<.8)camera.position.y=.8;}
+// ---------- scene management
+const SCENES={};let CUR=null;
+function buildScene(i){const L=LS[i];const S={root:new THREE.Group(),upd:[],labels:[],fig:'',focus:[2.1,.8,0],hots:{},L};S.root.position.y=PY;
+ S.hot=(id,obj,fn)=>{obj.userData.hot=id;S.hots[id]={obj,fn};};
+ S.pulse=(obj,col)=>{if(ST.reduce){glowTo(obj,0);return;}const o={v:1};glowTo(obj,1);gsap.to(o,{v:0,duration:.9,onUpdate:()=>glowTo(obj,o.v)});};
+ S.say=(id)=>{const h=L.scene.hotspots.find(x=>x.id===id);if(h)caption(h.caption,4200);};
+ SCENES[L.scene.id](S);drawRight(S.labels,L.scene.title,S.fig||('الشكل '+(i+1)));scene.add(S.root);return S;}
+function popIn(S){S.root.visible=true;S.root.scale.y=.01;if(ST.reduce){S.root.scale.y=1;return;}gsap.to(S.root.scale,{y:1,duration:.75,ease:'back.out(1.7)'});sfx('pop');}
+function disposeScene(S){scene.remove(S.root);disposeTree(S.root);S.dead=true;}
+const TF=canvasTex();leafF.material.map=TF.t;leafB.material.map=TB.t;
+function updateHud(){const L=LS[ST.i];$('#ttl').textContent=`${ST.i+1}/${LS.length} · ${L.title}`;$('#bPrev').disabled=ST.i===0;$('#bNext').disabled=ST.i===LS.length-1;
+ document.querySelectorAll('#toc button').forEach((b,k)=>b.classList.toggle('cur',k===ST.i));}
+function go(n){if(ST.busy||n<0||n>=LS.length||n===ST.i)return;stopDemo();ST.busy=true;controls.enabled=false;const dir=n>ST.i?1:-1,old=CUR;caption('',1);$('#cap').classList.remove('on');
+ const fold=new Promise(r=>{if(ST.reduce)r();else gsap.to(old.root.scale,{y:.01,duration:.45,ease:'power2.in',onComplete:r});});
+ setFlap(false,ST.reduce);
+ fold.then(()=>{disposeScene(old);const prevI=ST.i;
+  // textures: copy what is currently showing
+  if(dir>0){TF.x.drawImage(TR.c,0,0);}else{TB.x.drawImage(TL.c,0,0);}
+  ST.i=n;CUR=buildScene(n);CUR.root.visible=false;drawFlapTex();
+  if(ST.reduce){drawLeft();updateHud();popIn(CUR);ST.busy=false;controls.enabled=true;return;}
+  if(dir>0){drawLeft(TB);TF.t.needsUpdate=true;TB.t.needsUpdate=true;}
+  else{drawLeft();drawRight(CUR.labels,LS[n].scene.title,CUR.fig||('الشكل '+(n+1)),TF);TF.t.needsUpdate=true;TB.t.needsUpdate=true;}
+  updateHud();sfx('flip');leafF.visible=leafB.visible=true;
+  const o={t:dir>0?0:1};setLeaf(o.t);
+  if(dir>0){drawRight(CUR.labels,LS[n].scene.title,CUR.fig||('الشكل '+(n+1)));}
+  gsap.to(o,{t:dir>0?1:0,duration:1.15,ease:'power2.inOut',onUpdate:()=>setLeaf(o.t),onComplete:()=>{
+    leafF.visible=leafB.visible=false;if(dir>0)drawLeft();else drawRight(CUR.labels,LS[n].scene.title,CUR.fig||('الشكل '+(n+1)));
+    setFlap(PROG[LS[n].id].flap,true);popIn(CUR);ST.busy=false;controls.enabled=true;}});
+ });}
+// ---------- picking (click vs drag)
+const ray=new THREE.Raycaster();ray.params.Line.threshold=.001;const mouse=new THREE.Vector2();let down=null;
+const cv=renderer.domElement;
+cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:performance.now()};});
+cv.addEventListener('pointermove',e=>{if(down&&(ST.demo||ST.busy===false&&false)&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>6){stopDemo();}
+ if(!down)hover(e);});
+cv.addEventListener('pointerup',e=>{if(!down)return;const d=Math.hypot(e.clientX-down.x,e.clientY-down.y),dt=performance.now()-down.t;const was=down;down=null;
+ if(d>6||dt>600||ST.busy)return;if(ST.demo)stopDemo();pick(e.clientX,e.clientY);});
+cv.addEventListener('wheel',()=>{ST.moved=true;if(ST.demo)stopDemo();},{passive:true});
+function hits(cx,cy){mouse.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);ray.setFromCamera(mouse,camera);const objs=[pageL,flapGrp,CUR.root];
+ return ray.intersectObjects(objs,true).filter(h=>h.object.isMesh&&!h.object.userData.hull&&!(h.object.material.transparent&&h.object.material.opacity<.5));}
+function hotOf(o){while(o){if(o.userData&&o.userData.hot)return o;o=o.parent;}return null;}
+function pick(cx,cy){const hs=hits(cx,cy);if(!hs.length)return;const h=hs[0];
+ if(h.object.userData.flap){flapTap();return;}
+ if(h.object===pageL){const px=h.uv.x*CW,py=(1-h.uv.y)*CH;for(const r of regions)if(px>=r.x&&px<=r.x+r.w&&py>=r.y&&py<=r.y+r.h){r.fn();return;}return;}
+ const ho=hotOf(h.object);if(ho){const id=ho.userData.hot,H=CUR.hots[id];sfx('tap');H.fn(h);CUR.pulse(ho);CUR.say(id);touch(id);}}
+function hover(e){if(!CUR||ST.busy)return;const hs=hits(e.clientX,e.clientY);let c='grab';if(hs.length){const h=hs[0];if(h.object.userData.flap||hotOf(h.object))c='pointer';else if(h.object===pageL){const px=h.uv.x*CW,py=(1-h.uv.y)*CH;if(regions.some(r=>px>=r.x&&px<=r.x+r.w&&py>=r.y&&py<=r.y+r.h))c='pointer';}}cv.style.cursor=c;}
+// ---------- demo
+function shot(n,F){return{overview:{p:[2.1,10.2,6.6],t:[2.1,.3,.3]},low:{p:[F[0]+1.4,F[1]+.9,F[2]+3.6],t:F},close:{p:[F[0]+.2,F[1]+3.8,F[2]+2.6],t:F},side:{p:[F[0]+4.6,F[1]+1.6,F[2]+1.4],t:F}}[n];}
+function stopDemo(silent){if(!ST.demo)return;ST.demo.kill();ST.demo=null;gsap.killTweensOf(camera.position);gsap.killTweensOf(controls.target);$('#bPlay').textContent='▶';$('#bPlay').setAttribute('aria-pressed','false');$('#cap').classList.remove('on');if(!ST.busy)controls.enabled=true;}
+async function playDemo(){if(ST.demo){stopDemo();return;}if(ST.reduce){caption('العرض الموجّه متوقف عند تفعيل تقليل الحركة.');return;}if(ST.busy)return;
+ const L=LS[ST.i],F=CUR.focus;controls.enabled=false;$('#bPlay').textContent='❚❚';$('#bPlay').setAttribute('aria-pressed','true');
+ const tok={dead:false,kill(){this.dead=true;}};ST.demo=tok;ST.moved=true;const wait=ms=>new Promise(r=>setTimeout(r,ms));
+ for(const s of L.demo){if(tok.dead)return;const sh=shot(s.shot,F);caption(s.caption,0);await flyTo(sh.p,sh.t,2);if(tok.dead)return;await wait(500);
+  if(s.trigger&&CUR.hots[s.trigger]){const id=s.trigger;CUR.hots[id].fn({});CUR.pulse(CUR.hots[id].obj);touch(id);sfx('tap');}await wait(2300);}
+ if(tok.dead)return;caption('انتهى العرض. جرّب بنفسك!',3000);await flyTo(DEF.p.toArray(),DEF.t.toArray(),1.6);if(tok.dead)return;ST.moved=false;stopDemo();}
+// ---------- HUD
+function buildToc(){const t=$('#toc');let h='<h2>الفهرس</h2>';UN.forEach(u=>{h+=`<h3>الوحدة ${u.n}: ${u.title}</h3>`;LS.forEach((l,k)=>{if(l.unit===u.n)h+=`<button data-i="${k}"><b>${k+1}</b><span>${l.title}</span></button>`;});});t.innerHTML=h;
+ t.querySelectorAll('button').forEach(b=>b.onclick=()=>{go(+b.dataset.i);t.classList.remove('open');});}
+$('#bToc').onclick=()=>$('#toc').classList.toggle('open');
+$('#bPrev').onclick=()=>go(ST.i-1);$('#bNext').onclick=()=>go(ST.i+1);$('#bPlay').onclick=playDemo;$('#bReset').onclick=resetView;
+$('#bSnd').onclick=e=>{ST.snd=!ST.snd;e.currentTarget.setAttribute('aria-pressed',ST.snd);if(ST.snd)sfx('ok');};
+$('#bHc').onclick=e=>{ST.hc=!ST.hc;document.body.classList.toggle('hc',ST.hc);e.currentTarget.setAttribute('aria-pressed',ST.hc);paperCache=null;scene.background.set(ST.hc?0x111111:0x2a211a);drawLeft();drawRight(CUR.labels,LS[ST.i].scene.title,CUR.fig||('الشكل '+(ST.i+1)));drawFlapTex();};
+$('#bRm').onclick=e=>{ST.reduce=!ST.reduce;e.currentTarget.setAttribute('aria-pressed',ST.reduce);if(ST.reduce)stopDemo();$('#bPlay').disabled=ST.reduce;};
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft')go(ST.i+1);else if(e.key==='ArrowRight')go(ST.i-1);else if(e.key==='Escape')$('#toc').classList.remove('open');});
+
+// ---------- scene helpers
+const C={paper:0xefe4c8,wood:0xb98a52,red:0xd8573a,blue:0x4a86c5,green:0x5aa05a,lgreen:0xa9d08a,gold:0xe8b53a,gray:0xb9b2a0,water:0x58a8d8,pink:0xe58aa0,orange:0xe8913a,purple:0x8e66b8,sand:0xd9b878,white:0xf7f1e1,dark:0x6d6354};
+const put=(g,o,x=0,y=0,z=0)=>{o.position.set(x,y,z);g.add(o);return o;};
+const grp=(p,x=0,y=0,z=0)=>{const g=new THREE.Group();g.position.set(x,y,z);p.add(g);return g;};
+function proxy(w,h,d,x=0,y=0,z=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));m.position.set(x,y,z);m.userData.proxy=true;return m;}
+function setCol(o,c){o.traverse(n=>{if(n.material&&n.material.uniforms&&n.material.uniforms.uC)n.material.uniforms.uC.value.set(c);});}
+function bounce(o,k=1.3){if(ST.reduce)return;const s=o.scale.clone();gsap.fromTo(o.scale,{x:s.x*k,y:s.y*k,z:s.z*k},{x:s.x,y:s.y,z:s.z,duration:.6,ease:'elastic.out(1,.35)'});}
+function bounceAll(o,k){o.children.forEach(c=>{if(!c.userData.proxy)bounce(c,k);});}
+function tween(o,vars,dur=.8,ease='power2.inOut'){if(ST.reduce){Object.assign(o,{});for(const k in vars){if(typeof vars[k]!=='function'&&k!=='onUpdate'&&k!=='onComplete')o[k]=vars[k];}if(vars.onUpdate)vars.onUpdate();if(vars.onComplete)vars.onComplete();return;}gsap.to(o,Object.assign({duration:dur,ease},vars));}
+// floating text tag (sprite, always readable)
+function tag(w=2.4,h=.44){const c=document.createElement('canvas');c.width=1024;c.height=Math.round(1024*h/w);const x=c.getContext('2d');const t=new THREE.CanvasTexture(c);t.anisotropy=maxAniso;
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,depthTest:false}));s.scale.set(w,h,1);s.renderOrder=10;
+ s.set=(txt,col)=>{if(s.userData.last===txt+col)return;s.userData.last=txt+col;const p=pal();x.clearRect(0,0,c.width,c.height);rr(x,6,6,c.width-12,c.height-12,c.height/2.4);x.fillStyle=ST.hc?'#fff':'rgba(251,244,226,.95)';x.fill();x.lineWidth=5;x.strokeStyle=p.ink;x.stroke();
+  x.direction='rtl';x.textAlign='center';x.textBaseline='middle';let f=c.height*.5;const F=()=>`bold ${f}px Amiri, 'Noto Naskh Arabic', serif`;x.font=F();while(x.measureText(txt).width>c.width-70&&f>22){f-=3;x.font=F();}
+  x.fillStyle=col||p.ink;x.fillText(txt,c.width/2,c.height/2+f*.05);t.needsUpdate=true;};return s;}
+function tg(S,x,y,z,w,h,txt){const s=tag(w*.7,h*.7);s.position.set(x,y,z);S.root.add(s);if(txt)s.set(txt);return s;}
+// ease-able piecewise-linear keyframes: kf([[p,v],...],p)
+function kf(a,p){if(p<=a[0][0])return a[0][1];for(let i=1;i<a.length;i++){if(p<=a[i][0]){const t=(p-a[i-1][0])/(a[i][0]-a[i-1][0]);return a[i-1][1]+(a[i][1]-a[i-1][1])*t;}}return a[a.length-1][1];}
+function leafShape(g,x,y,z,rot,col=C.green,s=1){const l=sph(.1*s,col,{seg:12});l.scale.set(1.6,.22,.9);l.rotation.y=rot;l.position.set(x,y,z);g.add(l);return l;}
+function tinyDot(r,c){return mk(new THREE.SphereGeometry(r,10,8),c,{edges:false,hatch:false,cast:false});}
+function plant(g,x,z,h=.5,col=C.green,pot=true){const p=grp(g,x,0,z);if(pot){put(p,cyl(.16,.12,.2,C.red),0,.1,0);}const y0=pot?.2:0;
+ put(p,cyl(.025,.03,h,col),0,y0+h/2,0);leafShape(p,.12,y0+h*.55,0,.1,col);leafShape(p,-.12,y0+h*.75,0,Math.PI-.1,col);leafShape(p,0,y0+h,.06,1.6,col,1.1);return p;}
+
+// ================= الوحدة 1: الخلية والحياة =================
+SCENES.microscope=S=>{
+ const R=S.root,g=grp(R,1.5,0,.25);S.focus=[2.2,.95,.1];S.fig='الشكل ١: المجهر الضوئي';
+ let lampOn=false,idx=1,f=.3,revAng=-2*Math.PI/3;const OBJ=[4,10,40],EYE=10;
+ // base + arm
+ put(g,box(1.15,.12,.85,C.gray),0,.06,0);put(g,box(.2,1.65,.2,C.gray),0,.95,-.3);
+ put(g,box(.26,.24,.62,C.gray),0,1.72,-.1);
+ const eye=put(g,cyl(.075,.09,.5,C.dark),0,2.05,-.05);put(eye,cyl(.1,.1,.05,C.red),0,.27,0);
+ put(g,cyl(.1,.1,.2,C.dark),0,1.62,-.05);
+ // revolver
+ const rev=grp(g,0,1.44,-.21);rev.rotation.y=revAng;put(rev,cyl(.26,.26,.07,C.paper),0,0,0);
+ [.22,.3,.4].forEach((L,k)=>{const a=k*2*Math.PI/3;const o=put(rev,cyl(.055,.04,L,k===2?C.red:C.gold),Math.sin(a)*.16,-.04-L/2,Math.cos(a)*.16);});
+ rev.add(proxy(.6,.5,.6,0,-.15,0));S.hot('revolver',rev,()=>{idx=(idx+1)%3;revAng-=2*Math.PI/3;tween(rev.rotation,{y:revAng},.7);drawView();});
+ // stage + slide
+ const stage=grp(g,0,.64,0);put(stage,box(.82,.06,.66,C.paper),0,0,.0);put(stage,box(.36,.025,.15,C.lgreen,{alpha:.7}),0,.045,-.05);put(stage,tinyDot(.035,C.pink),0,.07,-.05);
+ // lamp
+ const lamp=grp(g,0,.14,.02);put(lamp,cyl(.13,.17,.1,C.dark),0,0,0);const bulb=put(lamp,sph(.09,C.gold),0,.1,0);
+ const beam=put(g,mk(new THREE.CylinderGeometry(.07,.15,.36,20,1,true),0xffe27a,{alpha:.35,edges:false,hatch:false,cast:false}),0,.42,.0);beam.visible=false;lamp.add(proxy(.4,.4,.4,0,.08,0));
+ S.hot('lamp',lamp,()=>{lampOn=!lampOn;beam.visible=lampOn;bulb.material.uniforms.uC.value.set(lampOn?0xfff3a0:C.gold);glowTo(bulb,lampOn?.8:0);drawView();});
+ // focus knob
+ const knob=grp(g,.19,.78,-.3);const kb=put(knob,cyl(.11,.11,.1,C.red),0,0,0);kb.rotation.z=Math.PI/2;put(knob,box(.14,.02,.02,C.dark),.06,0,0);knob.add(proxy(.3,.3,.3));
+ S.hot('focus',knob,()=>{f=f<.3?.6:f<.7?1:.25;tween(stage.position,{y:.58+.1*f},.5);tween(knob.rotation,{x:knob.rotation.x+1.6},.5);drawView();});
+ stage.position.y=.58+.1*f;
+ // view disc
+ const vf=grp(R,3.3,0,.15);put(vf,cyl(.07,.1,.6,C.gray),0,.3,0);put(vf,box(.7,.07,.5,C.gray),0,.035,0);
+ const vc=document.createElement('canvas');vc.width=vc.height=320;const vx=vc.getContext('2d'),vt=new THREE.CanvasTexture(vc);vt.anisotropy=maxAniso;
+ const disc=new THREE.Mesh(new THREE.CircleGeometry(.5,48),new THREE.MeshBasicMaterial({map:vt}));disc.position.set(0,1.1,0);vf.add(disc);
+ const ring=put(vf,tor(.5,.035,C.paper,{seg:48}),0,1.1,0);
+ const info=tg(S,3.1,1.9,.2,1.9,.34);
+ function drawView(){const mag=EYE*OBJ[idx],x=vx;x.save();x.clearRect(0,0,320,320);x.beginPath();x.arc(160,160,158,0,7);x.clip();
+  x.fillStyle=lampOn?'#fff1cf':'#0d0b09';x.fillRect(0,0,320,320);
+  if(lampOn){if('filter' in x)x.filter=`blur(${((1-f)*9).toFixed(1)}px)`;const cs=Math.max(22,66*mag/100);let r=0;
+   for(let yy=-cs;yy<320+cs;yy+=cs*.8,r++){for(let xx=-cs+(r%2)*cs*.5;xx<320+cs;xx+=cs){const j=Math.sin(xx*12.9+yy*78.2)*.5;x.strokeStyle='#9c5a6c';x.lineWidth=Math.max(2,cs*.07);x.fillStyle='rgba(235,170,185,.55)';x.beginPath();x.rect(xx,yy,cs*.92,cs*.74);x.fill();x.stroke();
+     x.fillStyle='rgba(120,50,110,.8)';x.beginPath();x.ellipse(xx+cs*(.4+j*.2),yy+cs*(.34+j*.1),cs*.15,cs*.12,0,0,7);x.fill();}}
+   x.filter='none';x.fillStyle='rgba(0,0,0,.06)';}
+  else{x.fillStyle='#d8c9a0';x.font='bold 30px Amiri, serif';x.direction='rtl';x.textAlign='center';x.fillText('أضئ المصباح',160,170);}
+  const g2=x.createRadialGradient(160,160,90,160,160,160);g2.addColorStop(0,'rgba(0,0,0,0)');g2.addColorStop(1,'rgba(0,0,0,.45)');x.fillStyle=g2;x.fillRect(0,0,320,320);x.restore();vt.needsUpdate=true;
+  info.set(`التكبير الكلي = ${EYE} × ${OBJ[idx]} = ${mag}×`+(lampOn&&f<.9?'  (الصورة غير واضحة)':''));}
+ drawView();
+ S.labels=[{t:'العينية',x:.5,z:-1.45,to:[1.4,-.2]},{t:'قرص العدسات',x:.6,z:-.9,to:[1.35,.05]},{t:'المسرح',x:.55,z:.9,to:[1.2,.45]},{t:'المصباح',x:.65,z:1.5,to:[1.45,.6]},{t:'مجال الرؤية',x:3.3,z:1.15,to:[3.3,.55],size:34}];
+ S.upd.push((dt,t)=>{eye.rotation.y=0;});
+};
+
+SCENES.cellworld=S=>{
+ const R=S.root;S.focus=[2.1,.3,.2];S.fig='الشكل ٢: الخلية النباتية والحيوانية';
+ const PX=3.0,AX=1.2,Z=.2;
+ // plant cell
+ const wall=grp(R,PX,0,Z);[[0,-.5,1.2,.07],[0,.5,1.2,.07]].forEach(a=>put(wall,box(a[2],.46,a[3],C.green),a[0],.23,a[1]));[[-.6],[.6]].forEach(a=>put(wall,box(.07,.46,1.07,C.green),a[0],.23,0));
+ put(wall,box(1.12,.04,.92,0xdcebc0,{hatch:false}),0,.03,0);wall.add(proxy(1.3,.6,1.1,0,.3,0));
+ put(R,sph(.3,C.water,{alpha:.55,hatch:false}),PX+.12,.25,Z).scale.set(1.25,.55,.95);
+ const chloro=grp(R,PX,0,Z);const cps=[];[[-.35,-.28],[-.1,-.34],[.38,-.3],[.4,.28],[-.2,.32],[.1,.36]].forEach(([x,z],i)=>{const c=put(chloro,sph(.09,0x3f9a46),x,.2,z);c.scale.set(1.5,.8,1);c.userData.b=[x,z,i];cps.push(c);});
+ const nuc=grp(R,2.1,0,Z);const n1=put(nuc,sph(.14,C.purple),PX-2.1-.35,.22,.2),n2=put(nuc,sph(.17,C.purple),AX-2.1-.05,.22,.0);put(n2,tinyDot(.06,0x4b2f75),.06,.08,.1);put(n1,tinyDot(.05,0x4b2f75),.04,.06,.08);nuc.add(proxy(.1,.1,.1,-.9,.2,0));
+ nuc.children.pop();
+ // animal cell
+ const body=put(R,sph(.64,0xf1b9a4,{alpha:.4,hatch:false,hull:.02}),AX,.2,Z);body.scale.set(1,.45,.88);
+ const mito=grp(R,AX,0,Z);const ms=[];[[-.35,-.15],[.3,-.25],[.35,.18],[-.25,.3],[.0,.28]].forEach(([x,z],i)=>{const m=put(mito,sph(.075,C.orange),x,.2,z);m.scale.set(1.9,.85,1);m.rotation.y=i*1.1;put(m,tinyDot(.03,0xa24b12),0,.01,0);ms.push(m);});
+ const lab=[tg(S,PX,1.45,Z,1.4,.32,'خلية نباتية'),tg(S,AX,1.45,Z,1.4,.32,'خلية حيوانية')];
+ S.hot('wall',wall,()=>bounceAll(wall,1.06));S.hot('chloro',chloro,()=>chloro.children.forEach(c=>bounce(c,1.6)));
+ S.hot('nucleus',nuc,()=>nuc.children.forEach(c=>bounce(c,1.5)));S.hot('mito',mito,()=>mito.children.forEach(c=>bounce(c,1.6)));
+ S.labels=[{t:'جدار خلوي',x:3.0,z:-1.25,to:[3.35,-.35]},{t:'بلاستيدات',x:3.7,z:1.35,to:[3.3,.65]},{t:'نواة',x:2.1,z:-1.25,to:[1.15,-.05]},{t:'ميتوكندريا',x:.7,z:1.35,to:[1.4,.5]}];
+ S.upd.push((dt,t)=>{cps.forEach(c=>{const [x,z,i]=c.userData.b;c.position.x=x+Math.sin(t*.5+i)*.04;c.position.z=z+Math.cos(t*.45+i*1.7)*.04;});ms.forEach((m,i)=>{m.position.y=.2+Math.sin(t*.9+i)*.015;});});
+};
+
+SCENES.division=S=>{
+ const R=S.root;S.focus=[2.1,.35,0];S.fig='الشكل ٣: انقسام الخلايا';
+ const ROWS=[{z:-.85,p:0,run:null},{z:.95,p:0,run:null}];
+ const COLS=[C.red,C.red,C.blue,C.blue],LEN=[.26,.26,.17,.17];
+ function bubble(r){const b=sph(r,0xf0cdb5,{alpha:.3,hatch:false,hull:.012,cast:false});b.scale.y=.7;return b;}
+ function rod(len,col){const r=cyl(.032,.032,len,col,{seg:10,hull:.008});r.rotation.x=Math.PI/2;return r;}
+ // chromosomes: each has A and B chromatid; scatter inside parent
+ const SC=[[-.2,-.18],[.15,-.22],[.2,.12],[-.14,.2]];
+ function mkRow(z,meio){
+  const rw={z,meio,cells:[],ch:[],tag:null};const grpR=grp(R,0,0,z);rw.g=grpR;
+  const nC=meio?7:3;for(let i=0;i<nC;i++){const b=bubble(.5);b.visible=false;grpR.add(b);rw.cells.push(b);}
+  for(let i=0;i<4;i++){const A=rod(LEN[i],COLS[i]),B=rod(LEN[i],COLS[i]);grpR.add(A,B);rw.ch.push({A,B,len:LEN[i]});}
+  rw.tag=tg(S,2.1,1.0,z,2.6,.32);grpR.add(proxy(3.6,.8,1.5,2.1,.3,0));return rw;}
+ const rows=[mkRow(-.85,false),mkRow(.95,true)];
+ const Y=.2;
+ // mitosis keyframes (p: 0..1)
+ function setMito(rw,p){const [c0,d1,d2]=rw.cells;
+  c0.visible=p<.72;c0.position.set(2.1,Y,0);c0.scale.set(1,.7,1);const grow=kf([[0,1],[.5,1],[.72,1.0]],p);c0.scale.x=grow*(1+.45*Math.max(0,(p-.55)/.17));c0.scale.z=1;
+  const sep=kf([[.7,0],[1,.62]],p),dr=kf([[.7,.46],[.85,.5]],p);[[d1,-1],[d2,1]].forEach(([d,s])=>{d.visible=p>=.7;d.position.set(2.1+s*sep,Y,0);d.scale.set(dr/.5,.7*dr/.5,dr/.5);});
+  rw.ch.forEach((c,i)=>{const [sx,sz]=SC[i],zEq=-.27+i*.18;const xa=kf([[0,2.1+sx],[.15,2.1+sx],[.4,2.1],[.55,2.1],[.8,2.1-.62-.0],[1,2.1-.62]],p);const xb=kf([[0,2.1+sx],[.15,2.1+sx+.045],[.4,2.1+.045],[.55,2.1+.045],[.8,2.1+.62],[1,2.1+.62]],p);
+   const za=kf([[0,sz],[.15,sz],[.4,zEq],[.55,zEq],[.8,zEq],[1,zEq]],p);
+   const rot=kf([[0,0],[.15,0],[.4,Math.PI/2],[1,Math.PI/2]],p);
+   c.A.position.set(xa,Y,za);c.B.position.set(xb,Y,za);c.A.rotation.set(Math.PI/2,0,0);c.B.rotation.set(Math.PI/2,0,0);c.A.rotation.y=0;c.B.rotation.y=0;
+   const bs=kf([[0,.001],[.12,.001],[.25,1]],p);c.B.scale.set(bs,bs,bs);c.B.visible=bs>.01;
+   c.A.rotation.z=0;
+   if(p>=.7){const s2=-1;}});
+  rw.tag.set(p<.12?'خلية أم (2ن = 4 كروموسومات)':p<.3?'تضاعف الكروموسومات':p<.55?'اصطفاف في المنتصف':p<.8?'انفصال المتشابهات':'خليتان بنتان (2ن = 4)');}
+ // meiosis keyframes
+ const MX=[.75,1.65,2.55,3.45];
+ function setMeio(rw,p){const [c0,m1,m2,q1,q2,q3,q4]=rw.cells;
+  c0.visible=p<.55;c0.position.set(2.1,Y,0);c0.scale.set(1,.7,1);
+  const mv=p>=.5&&p<.8;[[m1,-1],[m2,1]].forEach(([m,s])=>{m.visible=mv;const sep=kf([[.5,0],[.6,.62]],p);m.position.set(2.1+s*sep,Y,0);m.scale.set(1,.7,1);});
+  const qv=p>=.78;[q1,q2,q3,q4].forEach((q,k)=>{q.visible=qv;const x=kf([[.78,k<2?1.5:2.7],[.92,MX[k]]],p);q.position.set(x,Y,0);const r=kf([[.78,.5],[.92,.37]],p)/.5;q.scale.set(r,.7*r,r);});
+  // chromosome order: 0 red R1,1 red R2,2 blue B1,3 blue B2 (homologs: 0&1 red, 2&3 blue)
+  rw.ch.forEach((c,i)=>{const [sx,sz]=SC[i];const red=i<2,mate=i%2; // mate 0 => goes left, 1 => right
+   const eqX=2.1+(mate?.06:-.06),eqZ=red?-.14:.14;const side=mate?1:-1;
+   const x1=2.1+side*.62; // after meiosis I
+   const xA=kf([[0,2.1+sx],[.15,2.1+sx],[.4,eqX],[.5,eqX],[.62,x1],[.72,x1],[.9,0],[1,0]],p),xB=kf([[0,2.1+sx],[.15,2.1+sx+.045],[.4,eqX+.045],[.5,eqX+.045],[.62,x1+.045],[.72,x1+.045],[.9,0],[1,0]],p);
+   // final cell index: mate0 -> A in q1(.75) B in q2(1.65); mate1 -> A in q3(2.55) B in q4(3.45)
+   const fa=mate?MX[2]:MX[0],fb=mate?MX[3]:MX[1],zf=red?-.1:.1;
+   const ax=p<.74?xA:kf([[.74,x1],[.92,fa]],p),bx=p<.74?xB:kf([[.74,x1+.045],[.92,fb]],p);
+   const za=kf([[0,sz],[.15,sz],[.4,eqZ],[.5,eqZ],[.62,red?-.12:.12],[1,zf]],p);
+   c.A.position.set(ax,Y,za);c.B.position.set(bx,Y,za);c.A.rotation.set(Math.PI/2,0,0);c.B.rotation.set(Math.PI/2,0,0);
+   const bs=kf([[0,.001],[.12,.001],[.25,1]],p);c.B.scale.set(bs,bs,bs);c.B.visible=bs>.01;});
+  rw.tag.set(p<.12?'خلية أم (2ن = 4 كروموسومات)':p<.3?'تضاعف الكروموسومات':p<.5?'تزاوج المتشابهة':p<.78?'انقسام منصّف 1: تنفصل المتشابهة':'انقسام منصّف 2: 4 خلايا (ن = 2)');}
+ const upd=[setMito,setMeio];
+ const ST2=[{p:0},{p:0}];
+ rows.forEach((rw,i)=>upd[i](rw,0));
+ function run(i){gsap.killTweensOf(ST2[i]);if(ST.reduce){ST2[i].p=ST2[i].p>=1?0:1;upd[i](rows[i],ST2[i].p);return;}ST2[i].p=0;upd[i](rows[i],0);gsap.to(ST2[i],{p:1,duration:6,ease:'none',onUpdate:()=>upd[i](rows[i],ST2[i].p)});}
+ S.hot('mitosis',rows[0].g,()=>run(0));S.hot('meiosis',rows[1].g,()=>run(1));
+ const rb=grp(R,3.85,0,2.05);put(rb,cyl(.13,.13,.06,C.red),0,.03,0);put(rb,cone(.06,.12,C.paper),0,.12,0);rb.add(proxy(.35,.3,.35,0,.1,0));
+ S.hot('reset',rb,()=>{ST2.forEach((s,i)=>{gsap.killTweensOf(s);s.p=0;upd[i](rows[i],0);});});
+ S.labels=[{t:'انقسام متساوٍ',x:.8,z:-1.55,size:42},{t:'انقسام منصّف',x:.8,z:.3,size:42},{t:'إعادة',x:3.85,z:1.8,size:34}];
+};
+
+SCENES.reproduction=S=>{
+ const R=S.root;S.focus=[2.1,.5,.1];S.fig='الشكل ٤: التكاثر الجنسي واللاجنسي';
+ // flowers
+ function flower(x,z,pol){const f=grp(R,x,0,z);put(f,cyl(.03,.035,.7,C.green),0,.35,0);const pet=[];for(let i=0;i<6;i++){const a=i*Math.PI/3,p=put(f,sph(.12,C.pink),Math.cos(a)*.17,.75,Math.sin(a)*.17);p.scale.set(1.2,.25,.65);p.rotation.y=-a;pet.push(p);}
+  const ctr=put(f,sph(.085,C.gold),0,.77,0);f.pet=pet;f.ctr=ctr;leafShape(f,.1,.3,0,.2);return f;}
+ const fA=flower(.75,-.55),fB=flower(2.0,-.55);const ov=put(fB,sph(.07,C.green),0,.74,0);ov.scale.setScalar(.01);
+ const pollen=[];for(let i=0;i<7;i++){const p=tinyDot(.03,C.gold);p.visible=false;R.add(p);pollen.push(p);}
+ let fert=false;const FL=grp(R);
+ const stT=tg(S,1.4,1.75,-.55,2.0,.32,'زهرتان');
+ function pollinate(){if(fert){fert=false;ov.scale.setScalar(.01);fB.pet.forEach(p=>{p.rotation.x=0;});seedState(false);stT.set('زهرتان');return;}fert=true;stT.set('انتقال حبوب اللقاح…');
+  const o={t:0};tween(o,{t:1,onUpdate:()=>{pollen.forEach((p,i)=>{const u=Math.max(0,Math.min(1,o.t*1.4-i*.06));p.visible=u>0&&u<1;p.position.set(lerp(.75,2.0,u),.8+Math.sin(u*Math.PI)*.45+Math.sin(i*2)*.05,-.55+Math.sin(i)*.06*Math.sin(u*Math.PI));});},onComplete:()=>{pollen.forEach(p=>p.visible=false);ov.scale.setScalar(.01);tween(ov.scale,{x:1.4,y:1.4,z:1.4},.9);fB.pet.forEach(p=>tween(p.rotation,{x:.9},.9));stT.set('تلقيح ← بذرة (نبات جديد مختلف قليلًا)');}},1.8,'power1.inOut');}
+ const hotF=grp(R);hotF.add(fA,fB);hotF.add(proxy(2.4,1.0,.7,1.4,.5,-.55));
+ S.hot('flower',hotF,()=>pollinate());
+ // seed + sprout
+ const mound=grp(R,3.35,0,-.55);put(mound,cone(.38,.2,0x8a6a45,{seg:20}),0,.1,0);const seed=put(mound,sph(.075,0x6b4a25),0,.23,0);seed.scale.set(1,.8,1.4);
+ const sprout=grp(mound,0,.2,0);put(sprout,cyl(.02,.025,.5,C.green),0,.25,0);leafShape(sprout,.1,.4,0,.1);leafShape(sprout,-.1,.5,0,Math.PI-.1);sprout.scale.y=.01;sprout.visible=false;let sp=false;
+ function seedState(on){sp=on;if(on){seed.visible=false;sprout.visible=true;sprout.scale.y=.01;tween(sprout.scale,{y:1},1.2,'back.out(1.6)');}else{seed.visible=true;sprout.visible=false;}}
+ mound.add(proxy(.9,.8,.8,0,.3,0));S.hot('seed',mound,()=>seedState(!sp));
+ // cutting
+ const parent=plant(R,.75,1.15,.7,C.green,true);const glassG=grp(R,2.1,0,1.15);
+ const wt=put(glassG,mk(new THREE.CylinderGeometry(.27,.27,.3,24),C.water,{alpha:.5,edges:false,hatch:false,cast:false}),0,.17,0);put(glassG,glass(.28,.38),0,0,0).position.y=.2;
+ const twig=grp(glassG,0,.05,0);put(twig,cyl(.022,.022,.75,C.green),0,.3,0);leafShape(twig,.1,.55,0,.1);leafShape(twig,-.1,.45,0,Math.PI-.1);
+ const roots=grp(twig,0,0,0);[-.12,-.05,.04,.11].forEach((x,i)=>{const r=put(roots,cyl(.008,.008,.28,0xf3ead2,{seg:6,hull:0,edges:false}),x,-.02,(i%2?.04:-.04));r.rotation.z=x*1.6;});roots.scale.y=.001;
+ const clone=plant(R,3.4,1.15,.7,C.green,true);clone.scale.setScalar(.01);clone.visible=false;let cutOn=false;
+ const ct=tg(S,2.1,1.5,1.15,2.0,.32,'عقلة في ماء');
+ glassG.add(proxy(.7,1.0,.7,0,.5,0));
+ S.hot('cutting',glassG,()=>{cutOn=!cutOn;if(cutOn){ct.set('جذور جديدة ← نبات مطابق للأم');tween(roots.scale,{y:1},1.2);clone.visible=true;tween(clone.scale,{x:1,y:1,z:1},1.4,'back.out(1.7)');}else{ct.set('عقلة في ماء');roots.scale.y=.001;clone.scale.setScalar(.01);clone.visible=false;}});
+ S.labels=[{t:'تكاثر جنسي',x:2.1,z:-1.5,size:42},{t:'تكاثر لاجنسي',x:2.1,z:.55,size:42},{t:'بذرة',x:3.35,z:-.1,to:[3.35,-.4]},{t:'النبات الأم',x:.75,z:2.0,to:[.75,1.35]},{t:'نبات مطابق',x:3.4,z:2.0,to:[3.4,1.35]}];
+ S.upd.push((dt,t)=>{fA.rotation.z=Math.sin(t*1.2)*.02;fB.rotation.z=Math.sin(t*1.2+1)*.02;});
+};
+
+// ================= الوحدة 2: الطاقة الميكانيكية =================
+SCENES.kinetic=S=>{
+ const R=S.root;S.focus=[2.1,1.1,1.0];S.fig='الشكل ٥: طاقة الحركة';
+ const SAND=.4,G=18,HU=.7,KMAX=120;let h=2;
+ // tray
+ const ty=1.1;put(R,box(2.9,.5,1.2,C.wood),2.0,.25,ty);const sand=put(R,box(2.7,.16,1.0,C.sand,{hatch:true}),2.0,.32,ty);sand.position.y=.32;
+ put(R,box(2.7,.02,1.0,C.sand,{edges:false}),2.0,SAND+.01,ty);
+ // post + beam
+ const post=grp(R,.45,0,ty);put(post,box(.16,3.5,.16,C.wood),0,1.75,0);put(post,box(.5,.1,.4,C.gray),0,.05,0);
+ for(let i=1;i<=3;i++)put(post,box(.28,.03,.03,C.dark),.18,SAND+HU*i,.09);
+ const beam=grp(R,0,0,ty);put(beam,box(2.6,.07,.1,C.wood),1.75,0,0);const flag=put(post,box(.34,.18,.02,C.red),.28,2,.09);post.add(proxy(.7,3.6,.5,0,1.8,0));
+ // balls
+ const BALLS=[{id:'small',x:1.5,r:.14,m:1,col:C.gold},{id:'big',x:2.6,r:.24,m:4,col:C.blue}];
+ const info=tg(S,2.1,3.7,-.3,3.2,.4,'اضغط على كرة لإسقاطها');
+ const jr=jar(.3,.95,C.orange);put(R,jr,3.55,0,-.5);const jt=tg(S,3.55,1.35,-.5,1.0,.3,'ط ح');
+ BALLS.forEach(b=>{b.g=grp(R,b.x,0,ty);const m=put(b.g,sph(b.r,b.col,{seg:20}),0,0,0);b.m3=m;b.str=put(b.g,cyl(.008,.008,1,C.dark,{seg:4,hull:0,edges:false}),0,0,0);
+  b.crater=put(R,cyl(b.r*1.5,b.r*1.5,.012,0x8a6a38,{hull:0,edges:false,hatch:false}),b.x,SAND+.008,ty);b.crater.visible=false;b.st='hang';b.y=0;b.v=0;b.g.add(proxy(b.r*3,b.r*3,b.r*3,0,0,0));});
+ const cy=(b)=>SAND+HU*h+b.r;
+ function layout(){BALLS.forEach(b=>{if(b.st==='hang'){b.y=cy(b);}b.m3.position.y=b.y;const top=cy(b)+b.r+.25;b.str.visible=b.st==='hang';b.str.scale.y=.25;b.str.position.y=b.y+b.r+.125;b.g.children[2].position.y=b.y;});
+  const top=SAND+HU*h+.24*2+.3;beam.position.y=top;flag.position.y=SAND+HU*h+.1;}
+ const lv={h:2};function setH(v){h=v;layout();}
+ function reset(b){b.st='hang';b.crater.visible=false;const t={y:b.y};tween(t,{y:cy(b),onUpdate:()=>{b.y=t.y;layout();}},.6);}
+ function drop(b){if(b.st!=='hang'){reset(b);return;}b.st='fall';b.v=0;b.y=cy(b);}
+ BALLS.forEach(b=>S.hot(b.id,b.g,()=>drop(b)));
+ S.hot('post',post,()=>{BALLS.forEach(b=>{b.st='hang';b.crater.visible=false;});const n=h%3+1;h=n;BALLS.forEach(b=>b.y=cy(b));layout();info.set(`ارتفاع الإسقاط = ${h} م`);});
+ S.upd.push(dt=>{BALLS.forEach(b=>{if(b.st==='fall'){b.v+=G*dt;b.y-=b.v*dt;if(b.y<=SAND+b.r){const KE=b.m*10*h,vr=Math.sqrt(20*h),d=.06+KE/KMAX*.28;b.st='sunk';b.crater.visible=true;
+   const t={y:SAND+b.r};tween(t,{y:SAND+b.r-d,onUpdate:()=>{b.y=t.y;layout();}},.25,'power2.out');b.y=SAND+b.r;
+   const lt={f:jr.userData.level};tween(lt,{f:KE/KMAX,onUpdate:()=>jr.setLevel(lt.f)},.8);info.set(`ك = ${b.m} كغم · ع = ${vr.toFixed(1)} م/ث ← ط ح = ${KE} جول`);jt.set(`${KE} جول`);}}
+   if(b.st!=='sunk')layout();b.m3.position.y=b.y;b.str.visible=b.st==='hang';b.g.children[2].position.y=b.y;});});
+ jr.setLevel(.001);layout();
+ S.labels=[{t:'صندوق رمل',x:2.0,z:2.05,size:36},{t:'مقياس الطاقة',x:3.55,z:-1.1,size:34}];
+};
+
+SCENES.potential=S=>{
+ const R=S.root;S.focus=[2.1,1.0,.3];S.fig='الشكل ٦: طاقة الوضع';
+ const HU=.7,MAXPE=180;let h=1,mi=0;const MS=[2,4,6],SZ=[.36,.46,.56];
+ const lift=grp(R,.8,0,.3);put(lift,box(1.0,.1,.8,C.gray),0,.05,0);put(lift,box(.1,3.0,.1,C.wood),-.4,1.5,0);put(lift,box(.1,3.0,.1,C.wood),.4,1.5,0);
+ for(let i=1;i<=3;i++){put(lift,box(1.0,.025,.025,C.dark),0,.1+HU*i,.4);}
+ const plat=grp(lift,0,.1+HU*h,0);put(plat,box(.8,.07,.62,C.paper),0,0,0);
+ const crate=grp(plat,0,.04,0);const cb=put(crate,box(1,1,1,C.wood),0,.5,0);put(crate,box(1.02,.1,1.02,C.dark),0,.5,0);crate.scale.setScalar(SZ[0]);
+ const ctag=tag(.9,.3);ctag.position.set(0,1.5,0);ctag.set('2 كغم');crate.add(ctag);ctag.scale.set(.9/SZ[0],.3/SZ[0],1);
+ crate.add(proxy(1.1,1.1,1.1,0,.5,0));lift.add(proxy(1.1,.3,.9,0,.1,0));
+ const info=tg(S,2.1,3.0,.3,3.6,.42);
+ const jr=jar(.3,1.0,C.blue);put(R,jr,2.15,0,-.3);const jt=tg(S,2.15,1.45,-.3,1.1,.3,'ط و');
+ function refresh(){const m=MS[mi],pe=m*10*h;crate.scale.setScalar(SZ[mi]);ctag.set(m+' كغم');ctag.scale.set(.9/SZ[mi],.3/SZ[mi],1);
+  const t={f:jr.userData.level};tween(t,{f:pe/MAXPE,onUpdate:()=>jr.setLevel(t.f)},.6);jt.set(pe+' جول');info.set(`ط و = ك × ج × ع = ${m} × 10 × ${h} = ${pe} جول`);}
+ S.hot('crate',crate,()=>{mi=(mi+1)%3;refresh();});
+ S.hot('lift',lift,()=>{h=h%3+1;const t={y:plat.position.y};tween(t,{y:.1+HU*h,onUpdate:()=>plat.position.y=t.y},.7);refresh();});
+ // spring
+ const sp=grp(R,3.4,0,.4);put(sp,box(.6,.08,.6,C.gray),0,.04,0);
+ class Helix extends THREE.Curve{getPoint(t,o=new THREE.Vector3()){const a=t*Math.PI*2*7;return o.set(Math.cos(a)*.15,t*.7,Math.sin(a)*.15);}}
+ const coil=put(sp,mk(new THREE.TubeGeometry(new Helix(),160,.017,6,false),C.dark,{edges:false,hull:0,hatch:false}),0,.08,0);
+ const plate=put(sp,cyl(.2,.2,.04,C.gray),0,.08+.7,0);const ball=put(sp,sph(.11,C.red),0,.08+.7+.13,0);
+ sp.add(proxy(.6,1.1,.6,0,.5,0));
+ const bs={fly:false,vy:0,y:0,comp:1};
+ function place(){coil.scale.y=bs.comp;const top=.08+.7*bs.comp;plate.position.y=top;if(!bs.fly)ball.position.y=top+.13;else ball.position.y=bs.y;}
+ S.hot('spring',sp,()=>{if(bs.fly)return;const o=bs;tween(o,{comp:.35,onUpdate:place},.45,'power2.in');if(ST.reduce){o.comp=1;place();return;}gsap.delayedCall(.55,()=>{if(S.dead)return;bs.comp=1;bs.fly=true;bs.y=.08+.7*.35+.13;bs.vy=5.2;place();info.set('نابض مضغوط ← طاقة وضع مرنة ← طاقة حركة ← ارتفاع');});});
+ S.upd.push(dt=>{if(bs.fly){bs.vy-=9.8*dt;bs.y+=bs.vy*dt;if(bs.y<=.08+.7+.13&&bs.vy<0){bs.fly=false;bs.vy=0;}place();}});
+ jr.setLevel(.001);refresh();place();
+ S.labels=[{t:'الرافعة',x:.8,z:1.2,size:36},{t:'مقياس طاقة الوضع',x:2.15,z:-.95,size:32},{t:'النابض',x:3.4,z:1.3,size:36}];
+};
+
+SCENES.conservation=S=>{
+ const R=S.root;S.focus=[2.1,.9,.2];S.fig='الشكل ٧: مسار العربة وحفظ الطاقة';
+ const Z0=.1,G=10,TS=.6,KEY=[[.45,1.95],[.8,1.6],[1.2,.8],[1.55,.3],[1.95,.3],[2.35,.7],[2.8,.95],[3.2,.6],[3.55,.6],[3.8,2.0]];
+ const curve=new THREE.CatmullRomCurve3(KEY.map(p=>new THREE.Vector3(p[0],p[1],0)));const pts=curve.getPoints(320);const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+pts[i].distanceTo(pts[i-1]));const L=cum[cum.length-1];
+ const tr=grp(R,0,0,Z0);put(tr,mk(new THREE.TubeGeometry(curve,240,.04,6,false),C.dark,{edges:false,hull:0,hatch:false}));
+ for(let i=0;i<pts.length;i+=10){const p=pts[i];put(tr,box(.03,.03,.34,C.wood,{edges:false}),p.x,p.y-.05,0);if(i%20===0)put(tr,box(.03,p.y-.05,.03,C.wood,{edges:false}),p.x,(p.y-.05)/2,-.13);}
+ function at(s){s=clamp(s,0,L);let lo=0,hi=cum.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(cum[m]<=s)lo=m;else hi=m;}const t=(s-cum[lo])/(cum[hi]-cum[lo]||1);const a=pts[lo],b=pts[hi];return{x:lerp(a.x,b.x,t),y:lerp(a.y,b.y,t),dx:(b.x-a.x)/(cum[hi]-cum[lo]),dy:(b.y-a.y)/(cum[hi]-cum[lo])};}
+ const cart=grp(tr,0,0,0);put(cart,box(.34,.1,.2,C.red),0,.1,0);put(cart,box(.2,.08,.16,C.gold),0,.19,0);[-.11,.11].forEach(x=>[-.1,.1].forEach(z=>{const w=put(cart,cyl(.045,.045,.03,C.dark,{seg:12}),x,.045,z);w.rotation.x=Math.PI/2;}));cart.add(proxy(.5,.4,.4,0,.15,0));
+ const LV=[1.15,1.5,1.85];let li=1;const stt={s:0,v:0,go:false};
+ function startS(){let best=0,bd=9;for(let i=0;i<pts.length;i++){if(pts[i].x>1.4)break;const d=Math.abs(pts[i].y-LV[li]);if(d<bd){bd=d;best=i;}}return cum[best];}
+ function release(){stt.s=startS();stt.v=0;stt.go=true;}
+ function place(){const p=at(stt.s),a=Math.atan2(p.dy,p.dx),nx=-Math.sin(a),ny=Math.cos(a);cart.position.set(p.x+nx*.03,p.y+ny*.03,0);cart.rotation.z=a;return p;}
+ // flag
+ const fl=grp(R,.18,0,Z0);put(fl,cyl(.02,.02,2.3,C.dark,{seg:6}),0,1.15,0);const fg=put(fl,box(.4,.2,.02,C.red),.22,LV[li],0);put(fl,box(.3,.04,.3,C.gray),0,.02,0);fl.add(proxy(.7,2.4,.4,.2,1.15,0));
+ S.hot('flag',fl,()=>{li=(li+1)%3;fg.position.y=LV[li];release();});
+ S.hot('cart',cart,()=>release());
+ // jars
+ const J=[{c:C.blue,t:'ط و',x:.95},{c:C.orange,t:'ط ح',x:2.1},{c:C.purple,t:'ط م',x:3.25}];J.forEach(j=>{j.g=jar(.27,.85,j.c);put(R,j.g,j.x,0,1.55);j.tag=tg(S,j.x,1.25,1.55,.9,.28,j.t);});
+ const tot=grp(R,3.25,0,1.55);tot.add(proxy(.7,1.0,.7,0,.5,0));S.hot('total',tot,()=>{});
+ const info=tg(S,2.1,2.5,Z0,3.4,.42,'اضغط العربة لتنطلق');
+ const MAXE=20;let tick=0;
+ stt.s=startS();place();
+ S.upd.push(dt=>{if(stt.go){const h=dt*TS/6;for(let k=0;k<6;k++){const p=at(stt.s);stt.v+=-G*p.dy*h;stt.s+=stt.v*h;if(stt.s<0){stt.s=0;stt.v=Math.abs(stt.v);}if(stt.s>L){stt.s=L;stt.v=-Math.abs(stt.v);}}}
+  const p=place(),pe=G*p.y,ke=.5*stt.v*stt.v,tt=pe+ke;J[0].g.setLevel(pe/MAXE);J[1].g.setLevel(Math.min(1,ke/MAXE));J[2].g.setLevel(tt/MAXE);
+  if(++tick%6===0&&stt.go){info.set(`ط و = ${pe.toFixed(1)} + ط ح = ${ke.toFixed(1)} ← ط م = ${tt.toFixed(1)} جول`);J[0].tag.set(`ط و ${pe.toFixed(0)}`);J[1].tag.set(`ط ح ${ke.toFixed(0)}`);J[2].tag.set(`ط م ${tt.toFixed(0)}`);}});
+ J.forEach(j=>j.g.setLevel(.001));
+ S.labels=[{t:'علَم الارتفاع',x:.2,z:-1.1,size:30},{t:'طاقة الوضع',x:.95,z:2.3,size:30},{t:'طاقة الحركة',x:2.1,z:2.3,size:30},{t:'المجموع ثابت',x:3.25,z:2.3,size:30}];
+ setTimeout(()=>{},0);
+};
+
+// ================= الوحدة 3: بنية الذرة =================
+const SYM=['H','He','Li','Be','B','C','N','O','F','Ne','Na','Mg','Al','Si','P','S','Cl','Ar','K','Ca'];
+function elDist(Z){return[Math.min(Z,2),Math.min(Math.max(Z-2,0),8),Math.min(Math.max(Z-10,0),8),Math.max(Z-18,0)].filter(n=>n>0);}
+const GRP=['1A','2A','3A','4A','5A','6A','7A','8A'];
+function elPos(Z){const d=elDist(Z),per=d.length,val=d[d.length-1];let col;if(Z===1)col=0;else if(Z===2)col=7;else if(Z<=10)col=Z-3;else if(Z<=18)col=Z-11;else col=Z-19;return{per,col,val,d};}
+
+SCENES.electrons=S=>{
+ const R=S.root;S.focus=[2.1,1.0,0];S.fig='الشكل ٨: التوزيع الإلكتروني';
+ let Z=6,vOn=false;const CAP=[2,8,8,2],RAD=[.4,.7,.97,1.22],AY=1.05,AZ=-.15;
+ const at=grp(R,2.1,AY,AZ);put(at,sph(.17,C.red),0,0,0);const rings=RAD.map(r=>{const t=put(at,tor(r,.008,C.dark,{seg:64,edges:false,hull:0}),0,0,0);t.rotation.x=Math.PI/2;return t;});
+ const eg=grp(at);const E=[];let k=0;CAP.forEach((c,s)=>{for(let j=0;j<c;j++){const e=put(eg,sph(.065,C.blue),0,0,0);e.userData={s,j,vis:false};E.push(e);}});
+ eg.add(proxy(2.7,.5,2.7,0,0,0));
+ const info=tg(S,2.1,2.35,AZ,3.7,.42);
+ function layoutE(){const d=elDist(Z);E.forEach(e=>{const {s,j}=e.userData;const want=s<d.length&&j<d[s];if(want!==e.userData.vis){e.userData.vis=want;e.visible=want;if(want){e.scale.setScalar(.01);tween(e.scale,{x:1,y:1,z:1},.5,'back.out(2)');}}
+   const val=s===d.length-1&&want;e.userData.val=val;setCol(e,vOn&&val?C.orange:C.blue);});
+  rings.forEach((r,i)=>r.visible=i<d.length);const v=d[d.length-1];info.set(`العدد الذري = ${Z} · التوزيع: ${d.join(' ، ')} · التكافؤ = ${v}`);}
+ S.upd.push((dt,t)=>{const d=elDist(Z);E.forEach(e=>{const {s,j}=e.userData;if(!e.visible)return;const n=d[s]||1,a=t*(.9-s*.18)+j*2*Math.PI/n+s;e.position.set(Math.cos(a)*RAD[s],0,Math.sin(a)*RAD[s]);});});
+ const mkBtn=(x,txt,col,id,fn)=>{const b=grp(R,x,0,1.9);put(b,cyl(.24,.26,.12,col),0,.06,0);const t=tag(.5,.4);t.position.set(0,.5,0);t.set(txt);b.add(t);b.add(proxy(.6,.5,.6,0,.2,0));S.hot(id,b,fn);return b;};
+ mkBtn(1.4,'+',C.green,'plus',()=>{if(Z<20)Z++;layoutE();});mkBtn(2.8,'−',C.red,'minus',()=>{if(Z>1)Z--;layoutE();});
+ S.hot('valence',eg,()=>{vOn=!vOn;layoutE();E.forEach(e=>{if(e.userData.val)bounce(e,1.8);});});
+ layoutE();
+ S.labels=[{t:'زِد العدد الذري',x:2.1,z:2.6,size:32},{t:'نواة (بروتونات +)',x:3.6,z:-1.9,to:[2.5,-.15],size:30},{t:'مستويات الطاقة',x:.7,z:-1.9,to:[1.4,-.15],size:30}];
+};
+
+SCENES.periodic=S=>{
+ const R=S.root;S.focus=[2.1,.4,.1];S.fig='الشكل ٩: العناصر العشرون الأولى';
+ const X=c=>.68+c*.41,Zr=p=>-.95+(p-1)*.62,CO=['#d8573a','#e8913a','#e8b53a','#a9d08a','#5aa05a','#58a8d8','#4a86c5','#8e66b8'];
+ const tg0=grp(R);const T=[];let sel=-1,selP=0,selG=-1;
+ for(let p=1;p<=4;p++)for(let c=0;c<8;c++){const z=SYM.findIndex((_,i)=>{const e=elPos(i+1);return e.per===p&&e.col===c;});if(z<0){put(R,box(.37,.02,.37,C.gray,{edges:false,hatch:false}),X(c),.01,Zr(p)).material.uniforms.uAlpha.value=1;continue;}
+  const Zn=z+1,e=elPos(Zn),ht=.06+.1*e.val;const tile=grp(tg0,X(c),0,Zr(p));tile.userData.el=Zn;
+  put(tile,box(.37,ht,.37,new THREE.Color(CO[c]).getHex()),0,ht/2,0);
+  const cv=document.createElement('canvas');cv.width=cv.height=128;const x=cv.getContext('2d');x.fillStyle='#fffaf0';x.fillRect(0,0,128,128);x.fillStyle='#1d1812';x.textAlign='center';x.font='bold 64px Georgia, serif';x.fillText(SYM[z],64,84);x.font='bold 24px Georgia, serif';x.textAlign='left';x.fillText(Zn,10,28);
+  const t=new THREE.CanvasTexture(cv);t.anisotropy=maxAniso;const pl=new THREE.Mesh(new THREE.PlaneGeometry(.31,.31),new THREE.MeshBasicMaterial({map:t}));pl.rotation.x=-Math.PI/2;pl.position.y=ht+.004;tile.add(pl);tile.userData.mesh=tile.children[0];T.push(tile);}
+ const info=tg(S,2.1,1.5,-1.7,3.8,.42,'انقر على عنصر لترى توزيعه الإلكتروني');
+ // pointers
+ const pp=grp(R,.2,0,Zr(1));put(pp,cone(.1,.22,C.red),0,.12,0).rotation.z=-Math.PI/2;pp.children[0].position.set(0,.12,0);put(pp,box(.12,.3,.12,C.red),-.12,.15,0);pp.add(proxy(.5,.5,.5,0,.2,0));
+ const gp=grp(R,X(0),0,-1.35);put(gp,cone(.1,.22,C.blue),0,.12,0).rotation.x=Math.PI/2;put(gp,box(.12,.3,.12,C.blue),0,.15,-.12);gp.add(proxy(.5,.5,.5,0,.2,0));
+ const pick=Zn=>{sel=Zn;const e=elPos(Zn);info.set(`${SYM[Zn-1]} (${Zn}) : التوزيع ${e.d.join(' ، ')} ← الدورة ${e.per} ، المجموعة ${GRP[e.col]}`);};
+ S.hot('tiles',tg0,h=>{let o=h&&h.object;while(o&&!o.userData.el)o=o.parent;pick(o?o.userData.el:11);});
+ S.hot('period',pp,()=>{selP=selP%4+1;tween(pp.position,{z:Zr(selP)},.5);info.set(`الدورة ${selP} : عدد مستويات الطاقة = ${selP}`);});
+ S.hot('group',gp,()=>{selG=(selG+1)%8;tween(gp.position,{x:X(selG)},.5);info.set(`المجموعة ${GRP[selG]} : إلكترونات التكافؤ = ${selG+1}`+(selG===7?' (الهيليوم 2)':''));});
+ S.upd.push(()=>{T.forEach(t=>{const e=elPos(t.userData.el);let g=0;if(sel===t.userData.el)g=.9;if(selP&&e.per===selP)g=Math.max(g,.5);if(selG>=0&&e.col===selG)g=Math.max(g,.5);glowTo(t,g);});});
+ S.labels=[{t:'الدورات ↓',x:.55,z:-1.75,size:30},{t:'المجموعات ←',x:3.7,z:2.0,size:30},{t:'ارتفاع العمود = إلكترونات التكافؤ',x:2.1,z:2.35,size:30}];
+};
+
+SCENES.formula=S=>{
+ const R=S.root;S.focus=[2.1,.5,.1];S.fig='الشكل ١٠: الرابطة الأيونية';
+ const CP=[{f:'NaCl',eq:'Na⁺ + Cl⁻ ← NaCl',m:'Na',mv:1,n:'Cl',nv:7,mm:1,nm:1,mc:C.orange,nc:C.green,mch:'+',nch:'−'},
+  {f:'MgCl₂',eq:'Mg²⁺ + 2Cl⁻ ← MgCl₂',m:'Mg',mv:2,n:'Cl',nv:7,mm:1,nm:2,mc:C.gold,nc:C.green,mch:'2+',nch:'−'},
+  {f:'Na₂O',eq:'2Na⁺ + O²⁻ ← Na₂O',m:'Na',mv:1,n:'O',nv:6,mm:2,nm:1,mc:C.orange,nc:C.pink,mch:'+',nch:'2−'}];
+ let ci=0,done=false;const MX=1.0,NX=3.2,Y=.4;
+ const mg=grp(R),ng=grp(R),eg=grp(R),tags=grp(R);let M=[],N=[],EL=[],VAC=[];
+ const zs=n=>n===1?[.15]:[-.35,.65];
+ const plate=grp(R,2.1,0,-1.45);put(plate,box(.1,.7,.1,C.wood),-1.0,.35,0);put(plate,box(.1,.7,.1,C.wood),1.0,.35,0);put(plate,box(2.4,.8,.08,C.paper),0,.85,0);plate.add(proxy(2.6,1,.3,0,.8,0));
+ const pt=tag(2.2,.52);pt.position.set(0,.85,.12);plate.add(pt);const eq=tg(S,2.1,.2,-1.0,3.2,.38);
+ function clear(g){while(g.children.length){const c=g.children[0];g.remove(c);disposeTree(c);}}
+ function build(){const c=CP[ci];done=false;clear(mg);clear(ng);clear(eg);clear(tags);M=[];N=[];EL=[];VAC=[];gsap.killTweensOf(Object.assign({}));
+  zs(c.mm).forEach(z=>{const a=put(mg,sph(.3,c.mc,{seg:24}),MX,Y,z);a.userData.z=z;M.push(a);a.add(proxy(.9,.9,.9));});
+  zs(c.nm).forEach(z=>{const a=put(ng,sph(.34,c.nc,{seg:24}),NX,Y,z);N.push(a);});
+  // electrons
+  M.forEach(a=>{for(let i=0;i<c.mv;i++){const an=i*2*Math.PI/c.mv+.6,e=put(eg,sph(.06,C.blue),a.position.x+Math.cos(an)*.5,Y+.02,a.position.z+Math.sin(an)*.5);EL.push(e);e.userData.home=e.position.clone();}});
+  N.forEach(a=>{for(let i=0;i<8;i++){const an=i*Math.PI/4+.4,p=new THREE.Vector3(a.position.x+Math.cos(an)*.55,Y+.02,a.position.z+Math.sin(an)*.55);if(i<c.nv){const e=put(eg,sph(.06,C.blue),p.x,p.y,p.z);e.userData.home=p.clone();}else{const v=put(eg,tor(.065,.012,C.dark,{edges:false,hull:0}),p.x,p.y,p.z);v.rotation.x=Math.PI/2;VAC.push(v);v.userData.pos=p.clone();}}});
+  pt.set('الصيغة: ؟');eq.set('انقر على ذرة الفلز لتعطي إلكترونات التكافؤ');}
+ function ions(on){const c=CP[ci];M.forEach(a=>{setCol(a,on?0x6fa8e8:c.mc);tween(a.scale,{x:on?.8:1,y:on?.8:1,z:on?.8:1},.5);});N.forEach(a=>{setCol(a,on?0xe06a5a:c.nc);tween(a.scale,{x:on?1.12:1,y:on?1.12:1,z:on?1.12:1},.5);});
+  clear(tags);if(on){M.forEach(a=>{const t=tag(.5,.34);t.position.set(a.position.x,.95,a.position.z);t.set(c.mch,'#2d5a8c');tags.add(t);});N.forEach(a=>{const t=tag(.5,.34);t.position.set(a.position.x,.95,a.position.z);t.set(c.nch,'#b00000');tags.add(t);});}
+  pt.set(on?c.f:'الصيغة: ؟');eq.set(on?c.eq:'انقر على ذرة الفلز لتعطي إلكترونات التكافؤ');}
+ function transfer(){const c=CP[ci],per=8-c.nv;done=!done;
+  EL.forEach((e,k)=>{const v=VAC[k];if(!v)return;const from=e.userData.home,to=v.userData.pos,o={t:done?0:1},tgt=done?1:0;
+   const upd=()=>{e.position.set(lerp(from.x,to.x,o.t),Y+.02+Math.sin(o.t*Math.PI)*.5,lerp(from.z,to.z,o.t));};if(ST.reduce){o.t=tgt;upd();}else gsap.to(o,{t:tgt,duration:1.1,delay:k*.15,ease:'power1.inOut',onUpdate:upd});});
+  gsap.delayedCall(ST.reduce?0:1.2+EL.length*.15,()=>{if(S.dead)return;ions(done);});if(!done)ions(false);}
+ S.hot('metal',mg,()=>transfer());
+ S.hot('plate',plate,()=>{pt.set(done?CP[ci].f:'الصيغة: ؟');eq.set(done?CP[ci].eq:'انقل الإلكترونات أولًا ثم اقرأ الصيغة');});
+ const sw=grp(R,3.4,0,1.85);put(sw,cyl(.22,.25,.1,C.red),0,.05,0);const arrow=put(sw,cone(.1,.25,C.paper),0,.25,0);const st=tag(1.1,.34);st.position.set(0,.75,0);st.set('تبديل');sw.add(st);sw.add(proxy(.6,.6,.6,0,.25,0));
+ S.hot('switch',sw,()=>{ci=(ci+1)%3;build();});
+ build();
+ S.labels=[{t:'فلز',x:MX,z:1.55,size:36},{t:'لافلز',x:NX,z:1.55,size:36},{t:'انتقال الإلكترونات ⟶',x:2.1,z:.6,size:32}];
+ S.upd.push((dt,t)=>{arrow.rotation.y=t*1.5;});
+};
+
+// ================= الوحدة 4: الجبهات الهوائية والرصد الجوي =================
+SCENES.fronts=S=>{
+ const R=S.root;S.focus=[2.1,.8,.3];S.fig='الشكل ١١: مقطع في جبهة هوائية';
+ const W=3.3,H=1.5,D=.9,GY=.1,sec=grp(R,.45,0,.3);
+ put(sec,box(W+.1,.1,D+.2,C.dark),W/2,.05,0);
+ const TYPES=[{n:'جبهة باردة',k:.35,xb:2.1},{n:'جبهة دافئة',k:1.3,xb:2.3},{n:'جبهة ساكنة',k:0,xb:1.9}];
+ const gc=grp(sec),gw=grp(sec);let type=0;const st={xb:TYPES[0].xb,k:TYPES[0].k};
+ function poly(pts,col,out){const s=new THREE.Shape();pts.forEach((p,i)=>i?s.lineTo(p[0],p[1]):s.moveTo(p[0],p[1]));const g=new THREE.ExtrudeGeometry(s,{depth:D,bevelEnabled:false});g.translate(0,GY,-D/2);const m=mk(g,col,{alpha:.62,edges:35,cast:false});out.add(m);}
+ function rebuild(){[gc,gw].forEach(g=>{while(g.children.length){const c=g.children[0];g.remove(c);disposeTree(c);}});const xt=st.xb-st.k*H;
+  poly([[0,0],[st.xb,0],[xt,H],[0,H]],0x6fa8e8,gc);poly([[st.xb,0],[W,0],[W,H],[xt,H]],0xe8a050,gw);
+  gc.add(proxy(.1,.1,.1));gw.add(proxy(.1,.1,.1));fm.position.x=st.xb;}
+ // front marks
+ const fm=grp(sec,2.1,GY,0);let marks=[];
+ function buildMarks(){while(fm.children.length){const c=fm.children[0];fm.remove(c);disposeTree(c);}for(let i=0;i<5;i++){const z=-.38+i*.19;const cold=type===0||(type===2&&i%2===0);const m=cold?cone(.09,.2,0x2d6fc0,{seg:3}):sph(.09,0xc8402b,{seg:12});if(cold){m.rotation.z=-Math.PI/2;}else m.scale.set(1,.7,1);m.position.set(.0,.1,z);fm.add(m);}fm.add(proxy(.5,.4,1.1,0,.15,0));}
+ function arrow(col){const a=new THREE.Group();const s=put(a,cyl(.03,.03,.5,col,{seg:8,hull:0}),0,0,0);s.rotation.z=Math.PI/2;const h=put(a,cone(.08,.18,col,{seg:10}),.3,0,0);h.rotation.z=-Math.PI/2;return a;}
+ const aC=arrow(0x2d6fc0),aW=arrow(0xc8402b);sec.add(aC,aW);
+ const info=tg(S,2.1,2.4,.3,2.4,.42);const tc=tg(S,1.0,1.9,.3,1.5,.36,'كتلة باردة'),tw=tg(S,3.0,1.9,.3,1.5,.36,'كتلة دافئة');
+ // clouds
+ const cl=grp(sec);function cloud(x,y,n,sx,sy){const c=grp(cl,x,y,0);for(let i=0;i<n;i++){const s=put(c,sph(.17,C.white,{seg:14}),(i-(n-1)/2)*sx,((i%2)*.08)*sy,(i%3-1)*.12);s.scale.set(1.2,.8*sy+.2,1);}return c;}
+ let cA=null;
+ function buildClouds(){while(cl.children.length){const c=cl.children[0];cl.remove(c);disposeTree(c);}
+  if(type===0){cloud(st.xb+.35,1.3,4,.2,2.2);cloud(st.xb+.25,.85,3,.22,1.6);}
+  else if(type===1){for(let i=0;i<4;i++)cloud(st.xb-.25-i*.5,.55+i*.38+.1,3,.28,.4);}
+  else{cloud(st.xb-.1,1.25,3,.3,.5);cloud(st.xb+.35,1.1,2,.3,.4);}}
+ // rain
+ const drops=[];for(let i=0;i<30;i++){const d=put(sec,box(.012,.12,.012,C.water,{edges:false,hatch:false,cast:false}),0,1,0);d.userData.i=i;drops.push(d);}
+ function rainZone(){return type===0?{x0:st.xb-.1,x1:st.xb+.7,n:30,v:3.2}:type===1?{x0:st.xb-1.7,x1:st.xb-.2,n:18,v:1.5}:{x0:st.xb-.3,x1:st.xb+.4,n:7,v:1.1};}
+ function setType(n){type=n;const T=TYPES[n];buildMarks();info.set(T.n);const to={xb:T.xb,k:T.k};
+  const upd=()=>{rebuild();};if(ST.reduce){st.xb=to.xb;st.k=to.k;upd();buildClouds();}else{tween(st,Object.assign(to,{onUpdate:upd,onComplete:buildClouds}),1.1);buildClouds();}
+  aC.visible=n!==1;aW.visible=n!==0;aC.position.set(.7,.55,0);aW.position.set(2.8,.55,0);aW.rotation.y=Math.PI;aC.rotation.y=0;}
+ S.hot('frontmark',fm,()=>setType((type+1)%3));S.hot('cold',gc,()=>setType(0));S.hot('warm',gw,()=>setType(1));
+ setType(0);rebuild();buildClouds();
+ S.upd.push((dt,t)=>{const z=rainZone();drops.forEach((d,i)=>{if(i>=z.n){d.visible=false;return;}d.visible=true;if(d.userData.y===undefined||d.position.y<GY+.02){d.position.x=lerp(z.x0,z.x1,Math.random());d.position.z=(Math.random()-.5)*.7;d.position.y=1.1+Math.random()*.4;}d.position.y-=z.v*dt;d.userData.y=1;});
+  aC.position.x=.7+Math.sin(t*2)*.12*(type===0?1.5:.3);aW.position.x=2.8-Math.sin(t*2)*.12*(type===1?1.5:.3);});
+ S.labels=[{t:'هواء بارد ثقيل',x:1.0,z:-1.55,size:32},{t:'هواء دافئ خفيف',x:3.2,z:-1.55,size:32},{t:'اضغط على علامة الجبهة',x:2.1,z:2.1,size:32}];
+};
+
+SCENES.pressure=S=>{
+ const R=S.root;S.focus=[2.1,.6,.2];S.fig='الشكل ١٢: خريطة الضغط الجوي';
+ const MW=3.6,MD=2.4,BASE=.55,HX=-.9,HZ=-.1,LX=.9,LZ=.1,SG=.65;const LEV=[.3,.55,.85];let ai=1,bi=1,bpos=0;
+ const map=grp(R,2.1,0,.2);
+ [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>put(map,cyl(.04,.04,BASE,C.wood),a*MW/2*.98,BASE/2,b*MD/2*.98));
+ const geo=new THREE.PlaneGeometry(MW,MD,72,48);geo.rotateX(-Math.PI/2);const mesh=new THREE.Mesh(geo,inkMat(C.paper,{side:THREE.DoubleSide}));mesh.castShadow=true;mesh.receiveShadow=true;map.add(mesh);
+ const cont=grp(map);
+ const gauss=(x,z,cx,cz)=>Math.exp(-((x-cx)**2+(z-cz)**2)/(SG*SG));
+ const A=()=>LEV[ai],B=()=>LEV[bi];
+ const field=(x,z)=>A()*gauss(x,z,HX,HZ)-B()*gauss(x,z,LX,LZ);
+ const grad=(x,z)=>{const gh=gauss(x,z,HX,HZ),gl=gauss(x,z,LX,LZ);return[A()*gh*(-2*(x-HX)/(SG*SG))-B()*gl*(-2*(x-LX)/(SG*SG)),A()*gh*(-2*(z-HZ)/(SG*SG))-B()*gl*(-2*(z-LZ)/(SG*SG))];};
+ function circle(cx,cz,r,y){const pts=[];for(let i=0;i<=48;i++){const a=i/48*Math.PI*2,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;pts.push(new THREE.Vector3(x,BASE+field(x,z)+.012,z));}const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x1a1410}));cont.add(l);}
+ function updField(){const p=geo.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,BASE+field(p.getX(i),p.getZ(i)));p.needsUpdate=true;geo.computeVertexNormals();
+  while(cont.children.length){const c=cont.children[0];cont.remove(c);c.geometry.dispose();}[.3,.55,.8].forEach(f=>{circle(HX,HZ,SG*Math.sqrt(-Math.log(f)),0);circle(LX,LZ,SG*Math.sqrt(-Math.log(f)),0);});
+  hp.position.y=BASE+field(HX,HZ);lp.position.y=BASE+field(LX,LZ);hCl.scale.setScalar(B()/.55);hCl.position.y=BASE+field(LX,LZ)+.55;cloudG.visible=true;readBaro();}
+ const hp=grp(map,HX,0,HZ),lp=grp(map,LX,0,LZ);
+ put(hp,cyl(.025,.025,.55,C.red,{seg:8}),0,.28,0);const ht=tag(.5,.5);ht.position.set(0,.75,0);ht.set('H','#b00000');hp.add(ht);hp.add(proxy(.6,1,.6,0,.4,0));
+ put(lp,cyl(.025,.025,.55,C.blue,{seg:8}),0,.28,0);const lt=tag(.5,.5);lt.position.set(0,.75,0);lt.set('L','#2d5a8c');lp.add(lt);lp.add(proxy(.6,1,.6,0,.4,0));
+ const cloudG=grp(map,LX,0,LZ);const hCl=grp(cloudG,0,0,0);for(let i=0;i<4;i++){const s=put(hCl,sph(.16,C.white,{seg:14}),(i-1.5)*.18,(i%2)*.07,((i*7)%3-1)*.08);s.scale.set(1.3,.75,1);}
+ S.hot('high',hp,()=>{ai=(ai+1)%3;updField();info.set(`مرتفع جوي أقوى ← فرق ضغط أكبر ← رياح أسرع`);});
+ S.hot('low',lp,()=>{bi=(bi+1)%3;updField();info.set(`منخفض أعمق ← هواء صاعد وغيوم أكثر`);});
+ // arrows up/down
+ const down=cone(.09,.22,C.red,{seg:10});down.rotation.x=Math.PI;map.add(down);const up=cone(.09,.22,C.blue,{seg:10});map.add(up);
+ // barometer
+ const bar=grp(R,3.5,0,1.7);put(bar,cyl(.32,.34,.1,C.gray),0,.05,0);put(bar,cyl(.04,.05,.35,C.gray),0,.22,0);
+ const dc=document.createElement('canvas');dc.width=dc.height=256;const dx=dc.getContext('2d'),dt=new THREE.CanvasTexture(dc);dx.fillStyle='#fffaf0';dx.beginPath();dx.arc(128,128,124,0,7);dx.fill();dx.strokeStyle='#1d1812';dx.lineWidth=8;dx.stroke();dx.lineWidth=4;
+ for(let i=0;i<=10;i++){const a=(-120+i*24)*Math.PI/180-Math.PI/2;dx.beginPath();dx.moveTo(128+Math.cos(a)*100,128+Math.sin(a)*100);dx.lineTo(128+Math.cos(a)*116,128+Math.sin(a)*116);dx.stroke();}dx.fillStyle='#1d1812';dx.font='bold 28px Amiri, serif';dx.textAlign='center';dx.fillText('hPa',128,190);dt.needsUpdate=true;
+ const dial=new THREE.Mesh(new THREE.CircleGeometry(.3,40),new THREE.MeshBasicMaterial({map:dt}));dial.position.set(0,.7,.01);bar.add(dial);put(bar,tor(.3,.03,C.gray,{seg:40}),0,.7,0);
+ const needle=grp(bar,0,.7,.03);put(needle,box(.02,.24,.01,C.red,{edges:false,hatch:false}),0,.12,0);bar.add(proxy(.7,1.1,.4,0,.5,0));
+ const pin=grp(map,HX,0,HZ);put(pin,cyl(.012,.012,.3,C.dark,{seg:6}),0,.15,0);put(pin,sph(.05,C.gold),0,.32,0);
+ const info=tg(S,2.1,1.85,.2,3.6,.42,'اضغط على H أو L أو الباروميتر');
+ function readBaro(){const cx=bpos?LX:HX,cz=bpos?LZ:HZ,v=field(cx,cz),hpa=Math.round(1013+40*v);pin.position.set(cx,BASE+v,cz);needle.rotation.z=-((hpa-1013)/40)*1.0*(Math.PI/3)*1.0;info.set(`الباروميتر عند ${bpos?'L (منخفض)':'H (مرتفع)'} : ${hpa} hPa`);}
+ S.hot('baro',bar,()=>{bpos=1-bpos;readBaro();});
+ // wind particles
+ const P=[];for(let i=0;i<40;i++){const p=put(map,tinyDot(.035,0x2d5a8c),0,0,0);p.userData={x:HX,z:HZ,life:0};P.push(p);}
+ function spawn(p){const a=Math.random()*Math.PI*2,r=.15+Math.random()*.4;p.userData.x=HX+Math.cos(a)*r;p.userData.z=HZ+Math.sin(a)*r;}
+ P.forEach(p=>{spawn(p);p.userData.x+=Math.random()*1.5;});
+ S.upd.push((dt,t)=>{const sp=.25+(A()+B())*.9;P.forEach(p=>{const u=p.userData,g=grad(u.x,u.z),m=Math.hypot(g[0],g[1])+1e-6;const v=sp*(.35+m*1.4);u.x+=-g[0]/m*v*dt;u.z+=-g[1]/m*v*dt;
+  if(Math.hypot(u.x-LX,u.z-LZ)<.14||Math.abs(u.x)>MW/2||Math.abs(u.z)>MD/2)spawn(p);p.position.set(u.x,BASE+field(u.x,u.z)+.07,u.z);});
+  up.position.set(LX+.35,BASE+field(LX,LZ)+.5+Math.sin(t*2)*.05,LZ);down.position.set(HX-.35,BASE+field(HX,HZ)+.5-Math.sin(t*2)*.05,HZ);});
+ updField();
+ S.labels=[{t:'من الضغط المرتفع إلى المنخفض',x:2.1,z:-2.0,size:32},{t:'هواء هابط',x:.7,z:2.0,size:30},{t:'هواء صاعد',x:2.9,z:2.0,size:30},{t:'باروميتر',x:3.5,z:2.35,size:30}];
+};
+
+SCENES.station=S=>{
+ const R=S.root;S.focus=[2.1,.9,.2];S.fig='الشكل ١٣: محطة رصد جوي';
+ // thermometer + sun
+ const th=grp(R,.75,0,.3);put(th,box(.4,.08,.4,C.wood),0,.04,0);put(th,box(.22,1.8,.05,C.paper),0,1.0,0);
+ put(th,glass(.06,1.5),0,.25,.04).position.y=1.0;const liq=put(th,cyl(.04,.04,1,C.red,{seg:12,hull:0}),0,.3,.04);const bulb=put(th,sph(.11,C.red),0,.22,.04);
+ for(let i=0;i<8;i++)put(th,box(.07,.012,.012,C.dark,{edges:false}),.1,.35+i*.18,.04);th.add(proxy(.6,2,.5,0,1,0));
+ const sun=grp(R,1.5,1.7,-1.0);put(sun,sph(.22,C.gold),0,0,0);for(let i=0;i<8;i++){const a=i*Math.PI/4,r=put(sun,box(.2,.04,.04,C.gold,{edges:false}),Math.cos(a)*.42,Math.sin(a)*.42,0);r.rotation.z=a;}
+ const T={v:18,sun:false};const tt=tg(S,.75,2.35,.3,1.6,.36);
+ function setT(){liq.scale.y=Math.max(.02,(T.v-10)/40*1.35);liq.position.y=.3+liq.scale.y/2;tt.set(`الحرارة ${Math.round(T.v)}°م`);}
+ S.hot('thermo',th,()=>{T.sun=!T.sun;sun.visible=true;const tgt=T.sun?38:18;tween(T,{v:tgt,onUpdate:setT},1.6);glowTo(sun,T.sun?.6:0);});
+ sun.visible=true;setT();
+ // anemometer + vane
+ const an=grp(R,2.1,0,.3);put(an,box(.4,.08,.4,C.wood),0,.04,0);put(an,cyl(.04,.05,1.6,C.gray,{seg:10}),0,.85,0);
+ const cups=grp(an,0,1.7,0);put(cups,sph(.07,C.red),0,0,0);for(let i=0;i<3;i++){const a=i*Math.PI*2/3,arm=put(cups,cyl(.012,.012,.38,C.dark,{seg:6,hull:0,edges:false}),Math.cos(a)*.19,0,Math.sin(a)*.19);arm.rotation.z=Math.PI/2;arm.rotation.y=-a;const cup=put(cups,sph(.1,C.gold),Math.cos(a)*.38,0,Math.sin(a)*.38);cup.scale.set(1,1,.7);cup.rotation.y=-a;}
+ const vane=grp(an,0,1.15,0);put(vane,box(.6,.03,.03,C.dark),0,0,0);put(vane,cone(.07,.16,C.red,{seg:8}),.34,0,0).rotation.z=-Math.PI/2;put(vane,box(.16,.16,.02,C.red),-.3,.03,0);
+ const W={w:.4,tgt:.4};const at=tg(S,2.1,2.35,.3,2.2,.36);an.add(proxy(.8,2,.8,0,1,0));
+ S.hot('anemo',an,()=>{W.tgt=6;W.w=Math.max(W.w,3);gsap.delayedCall(2.5,()=>{W.tgt=.4;});});
+ // rain gauge + cloud
+ const gx=3.45;const gj=jar(.2,.9,C.water);put(R,gj,gx,0,.3);gj.setLevel(.001);const fun=put(R,cone(.28,.2,C.gray,{seg:20}),gx,1.05,.3);fun.rotation.x=Math.PI;
+ const cloud=grp(R,gx,2.15,.3);for(let i=0;i<5;i++){const s=put(cloud,sph(.2,C.white,{seg:14}),(i-2)*.26,(i%2)*.1,((i*5)%3-1)*.1);s.scale.set(1.2,.8,1);}
+ const rt=tg(S,gx,.1,1.0,1.7,.34,'مطر 0 ملم');gj.add(proxy(.1,.1,.1));cloud.add(proxy(1.5,.7,.8,0,0,0));
+ const RN={on:false,lvl:0};const dr=[];for(let i=0;i<22;i++){const d=put(R,box(.012,.12,.012,C.water,{edges:false,hatch:false,cast:false}),gx,2,.3);d.visible=false;dr.push(d);}
+ S.hot('rain',cloud,()=>{RN.on=true;gsap.delayedCall(3,()=>{RN.on=false;dr.forEach(d=>d.visible=false);});});
+ S.upd.push((dt,t)=>{W.w+=(W.tgt-W.w)*Math.min(1,dt*1.2);cups.rotation.y+=W.w*dt*2.2;vane.rotation.y=Math.sin(t*.8)*.4*(W.w/3)+.6;at.set(`سرعة الرياح ${Math.round(W.w*5)} كم/س`);
+  if(RN.on){RN.lvl=Math.min(1,RN.lvl+dt*.13);gj.setLevel(Math.max(.001,RN.lvl));rt.set(`مطر ${Math.round(RN.lvl*50)} ملم`);dr.forEach((d,i)=>{d.visible=true;if(d.userData.r===undefined||d.position.y<1.05){d.position.x=gx+(Math.random()-.5)*.5;d.position.z=.3+(Math.random()-.5)*.25;d.position.y=1.9-Math.random()*.6;d.userData.r=1;}d.position.y-=3*dt;});}
+  cloud.position.x=gx+Math.sin(t*.4)*.08;sun.rotation.z=t*.3;});
+ S.labels=[{t:'ميزان الحرارة',x:.75,z:1.15,size:32},{t:'أنيمومتر ودوّارة رياح',x:2.1,z:1.15,size:30},{t:'مقياس المطر',x:3.45,z:1.6,size:32}];
+};
+
+// ---------- main loop
+const clock=new THREE.Clock();
+function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+ controls.update();if(controls.enabled)clampTarget();
+ if(CUR&&!CUR.dead&&CUR.root.visible)for(const f of CUR.upd)f(dt,t);
+ if(dirtyL)drawLeft();
+ renderer.render(scene,camera);}
+controls.addEventListener('start',()=>{ST.moved=true;});
+async function boot(){
+ try{await Promise.race([Promise.all([document.fonts.load('bold 40px Amiri','ع'),document.fonts.load('40px Amiri','ع'),document.fonts.load("40px 'Aref Ruqaa'",'ع')]),new Promise(r=>setTimeout(r,2500))]);}catch(e){}
+ resize();camera.position.copy(DEF.p);controls.target.copy(DEF.t);controls.update();
+ buildToc();CUR=buildScene(0);CUR.root.visible=false;drawLeft();drawFlapTex();updateHud();
+ $('#bPlay').disabled=ST.reduce;$('#bRm').setAttribute('aria-pressed',ST.reduce);
+ const ld=$('#loading');ld.style.opacity=0;setTimeout(()=>ld.remove(),700);
+ frame();setTimeout(()=>{popIn(CUR);caption('اضغط ▶ لعرض موجّه، أو انقر على الرسم لتجرّبه.',5000);},500);
+ window.__book={go,ST,get cur(){return CUR},playDemo,camera,controls,pick,PROG,regions:()=>regions,flapTap,selectOpt};}
+boot();
+
+</script>
+
+</body></html>

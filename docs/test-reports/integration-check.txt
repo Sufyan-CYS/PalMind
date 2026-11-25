@@ -1,0 +1,23 @@
+[PASS] frontend served
+[PASS] frontend -> backend connection
+[PASS] student avatar login (cookie session) - status 200
+[PASS] httpOnly session cookie stored
+[PASS] passport loads
+[PASS] subjects of my grade - 4 subjects
+[PASS] lesson content + video
+[PASS] answers hidden from client
+[PASS] quiz graded on server & saved - 100.0%
+[PASS] offline replay is idempotent
+[PASS] progress persisted in passport - 190 -> 230 pts
+[PASS] adaptive path generated - Today's focus is Mathematics: "Adding fractions".
+[PASS] smart mentor replies
+[PASS] student blocked from admin API (RBAC) - status 403
+[PASS] logout ends the session
+[PASS] admin login - status 200
+[PASS] admin dashboard - 1 students
+[PASS] admin creates content
+[PASS] admin updates content
+[PASS] admin deletes content (cascade)
+[PASS] actions are audited
+
+21/21 checks passed

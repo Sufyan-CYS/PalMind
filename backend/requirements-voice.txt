@@ -1,0 +1,8 @@
+# Optional local AI voice (all offline after a one-time download):
+#   speech-to-text: faster-whisper  -> python -m app.cli download-voice-model --size small
+#   text-to-speech: piper-tts       -> python -m app.cli download-tts-voices
+-r requirements.txt
+faster-whisper==1.1.0
+av==13.1.0        # newer PyAV (14+) is incompatible with faster-whisper 1.1.0
+requests==2.32.3  # used by faster-whisper's model downloader
+piper-tts==1.3.0
