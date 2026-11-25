@@ -89,6 +89,16 @@ python scripts\integration_check.py
   ```
   It builds the frontend and serves app + API from one FastAPI process on port 8000 for every device on
   the LAN (`http://<server-ip>:8000`). Allow port 8000 in Windows Firewall.
+* **One-click portable server:** `python backend\palmind_server.py` (or `PalMind.exe` built with
+  `powershell -File scripts\build-portable.ps1` after `pip install pyinstaller==6.11.1`) migrates and seeds the
+  database, serves app + API on port 8000 and opens the browser. Copy `dist\PalMind` to a USB stick.
+  Admin → 🧰 Tools shows the server address as a QR code for tablets and phones.
+* **Raspberry Pi:** `bash scripts/raspberry-pi-setup.sh` installs PalMind as a boot-time service
+  (written for Raspberry Pi OS Bookworm 64-bit; *not yet tested on real Pi hardware*; use `qwen2.5:3b` there).
+* **USB sync between servers:** Admin → 🧰 Tools → export a `palmind-sync*.json` file (students, passport,
+  lesson/skill progress, memorisation, placement, mood check-ins), import it on another server. Matching is by
+  username and stable content keys; importing twice changes nothing; a checksum rejects damaged/edited files.
+* **QR progress card:** Student → passport shows a QR card (no secrets inside); a teacher scans it in Admin → Tools.
 
 ## 6. Local AI & two-way voice (all offline)
 
@@ -152,13 +162,30 @@ model in the background at start-up so the first question is fast.
   senses & environment sorting - next to the pop-up science book.
 * **Cartoon lesson videos:** every lesson plays an animated cartoon (Hakeem the owl, Noor and Sami) with scenes,
   props, subtitles and the local narration voice; older lessons are converted automatically.
+### Return-to-school support (مدرسة بعد انقطاع)
+* **اختبار العودة (placement):** short adaptive test per core subject (Arabic, Maths, English). It searches the
+  grade levels from the enrolled grade down (2 correct = pass, 2 wrong = fail, max 10 questions) and stores the
+  level actually mastered. A gap **opens the lower-grade lessons of that subject** to the student, adds them to the
+  learning path and shows a catch-up plan. Answers are graded on the server only.
+* **Wellbeing:** a daily one-tap mood check-in ("كيف حاسس اليوم؟") and a guided breathing corner (🌬️) with
+  Hakeem's dialect voice. Teachers see weekly mood totals and a gentle alert after 3+ low days. *No diagnosis.*
+* **Class olive tree:** a shared goal for the whole grade; it grows in 6 stages with everyone's points.
+* **Teacher class view (Admin → 🗺️):** skill-mastery heatmap per grade, support groups per weak skill, printable
+  worksheets with an answer key.
+* **Notebook photo check:** in lessons and the tracing lab the child photographs the notebook; **Gemma 3 4B**
+  (local, via Ollama) gives short dialect feedback and stars. A server-side check stops praise for the wrong
+  letter/number, and the language guard applies. Hidden when the vision model is not installed.
+* **PDF → lesson drafts (Admin → 🧰):** upload a textbook PDF, choose 1-6 pages, the local model drafts a lesson
+  (explanation, cartoon lines, questions); the teacher edits it and saves it **unpublished**. Scanned pages
+  without a text layer are flagged.
+
 * **Source code:** private GitHub repository `Sufyan-CYS/PalMind`; every change is committed and pushed.
 
 ## 7. Tests
 
 ```powershell
-cd backend;  .\.venv\Scripts\python -m pytest -v      # 75 tests: unit, API, auth, RBAC, DB integrity, voice, local AI
-cd frontend; npm test                                  # 36 tests: components, interactions, API/offline layer, voice, local AI, guide
+cd backend;  .\.venv\Scripts\python -m pytest -v      # 100 tests: unit, API, auth, RBAC, DB integrity, voice, local AI, support, sync
+cd frontend; npm test                                  # 52 tests: components, interactions, API/offline layer, voice, local AI, guide, support
 python scripts\integration_check.py                    # 21 end-to-end checks against running servers
 ```
 Latest outputs: `docs/test-reports/`.
@@ -175,7 +202,9 @@ Latest outputs: `docs/test-reports/`.
 | `PALMIND_MEDIA_DIR` | `data/content/media` | uploaded videos/images |
 | `PALMIND_WHISPER_SIZE` | best downloaded | force a speech model size (`tiny`, `base`, `small`) |
 | `PALMIND_OLLAMA_URL` | `http://127.0.0.1:11434` | Ollama server |
-| `PALMIND_OLLAMA_MODEL` | `qwen2.5:7b` | local language model |
+| `PALMIND_OLLAMA_MODEL` | `qwen2.5:7b` | local language model (mentor, drafts) |
+| `PALMIND_OLLAMA_VISION_MODEL` | `gemma3:4b` | notebook photo check |
+| `PALMIND_ROOT` | repository folder | data/app location (set by the portable server) |
 | `PALMIND_AI_WARMUP` | `1` | pre-load the model at start-up |
 
 ## 9. Project structure
