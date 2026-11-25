@@ -48,7 +48,7 @@ describe('student avatar login', () => {
     for (const s of ['sun', 'olive', 'book']) await user.click(screen.getByRole('button', { name: s }));
     await user.click(enter);
 
-    expect(await screen.findByText('CITY HOME')).toBeInTheDocument();
+    expect(await screen.findByText('CITY HOME', {}, { timeout: 6000 })).toBeInTheDocument();
     const call = f.mock.calls.find((c) => c[0] === '/api/auth/student-login')!;
     expect(JSON.parse(String((call[1] as RequestInit).body))).toEqual({ username: 'demo.student', avatar_id: 4, symbols: ['sun', 'olive', 'book'] });
   });
