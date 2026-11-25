@@ -21,6 +21,8 @@ const BooksPage = lazy(() => import('./features/student/BooksPage'));
 const BookReaderPage = lazy(() => import('./features/student/BookReaderPage'));
 const LabsPage = lazy(() => import('./features/student/LabsPage'));
 const LabPage = lazy(() => import('./features/student/LabPage'));
+const RecitationsList = lazy(() => import('./features/student/RecitePage').then((m) => ({ default: m.RecitationsList })));
+const RecitationPage = lazy(() => import('./features/student/RecitePage').then((m) => ({ default: m.RecitationPage })));
 const AdminDashboard = lazy(() => import('./features/admin/AdminDashboard'));
 const AdminStudents = lazy(() => import('./features/admin/AdminStudents'));
 const AdminContent = lazy(() => import('./features/admin/AdminContent'));
@@ -64,6 +66,8 @@ export default function App() {
           <Route path="books/:id" element={<BookReaderPage />} />
           <Route path="labs" element={<LabsPage />} />
           <Route path="labs/:id" element={<LabPage />} />
+          <Route path="recite" element={<RecitationsList />} />
+          <Route path="recite/:id" element={<RecitationPage />} />
         </Route>
         <Route
           path="/admin"
