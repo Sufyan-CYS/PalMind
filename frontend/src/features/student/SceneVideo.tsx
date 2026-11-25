@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { CartoonPlayer, toCartoon } from './cartoon/CartoonPlayer';
 import { useVoice } from '../../context/VoiceContext';
 import { useI18n } from '../../i18n/I18nContext';
 import type { Video } from '../../services/types';
@@ -40,6 +41,10 @@ export function SceneVideo({ video }: { video: Video }) {
         {L(video, 'title')}
       </video>
     );
+  }
+
+  if (video.kind === 'cartoon' || video.kind === 'scene') {
+    return <CartoonPlayer scenes={toCartoon(scenes as unknown as Record<string, unknown>[])} title={L(video, 'title')} />;
   }
 
   const scene = scenes[idx];

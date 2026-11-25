@@ -21,7 +21,7 @@ export interface LessonBrief {
 }
 export interface Content { id: number; order_index: number; kind: 'text' | 'tip' | 'example'; body_ar: string; body_en: string }
 export interface Scene { icon: string; text_ar: string; text_en: string }
-export interface Video { id: number; title_ar: string; title_en: string; kind: 'scene' | 'file'; file_path: string | null; scenes: Scene[]; duration_sec: number }
+export interface Video { id: number; title_ar: string; title_en: string; kind: 'scene' | 'file' | 'cartoon'; file_path: string | null; scenes: Scene[]; duration_sec: number }
 export interface LessonDetail extends LessonBrief { subject: Subject; contents: Content[]; videos: Video[] }
 export interface QuestionPublic { id: number; prompt_ar: string; prompt_en: string; options: { ar: string; en: string }[]; difficulty: number; skill_id: number | null }
 export interface Activity {

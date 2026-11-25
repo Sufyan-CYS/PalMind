@@ -139,6 +139,21 @@ model in the background at start-up so the first question is fast.
 * **Pop-up science book** («كتاب العلوم المنبثق») is a lab (Lab-without-a-Lab → 📖). Its three.js, GSAP and
   Amiri / Aref Ruqaa fonts are stored in `frontend/public/books/science-popup/`, so it works offline.
 
+### Grade 1 textbooks, recitation, practical labs, cartoon videos
+* **Grade 1 = the real books (part 1):** لغتنا الجميلة (18 letter lessons + reviews), الرياضيات (numbers 1-20,
+  comparing, adding, subtracting, measuring), English for Palestine 1A (7 units), التربية الإسلامية (14 lessons) and
+  التنشئة الوطنية (10 lessons), built by `backend/app/database/grade1.py`. Existing databases get it with
+  `python -m app.cli seed` (old grade-1 sample lessons are replaced; a backup is advised).
+* **تسميع (recitation):** Student → 🎙️ التسميع. Learn mode hides words gradually; recite mode records the child,
+  Whisper transcribes locally, and every word is marked correct / wrong / missing. Memorisation levels 0-5 with
+  spaced review dates. Quran is never read by a synthetic voice: teachers upload a recorded recitation
+  (`POST /api/admin/recitations/{id}/audio`).
+* **Practical labs:** letter tracing (canvas, coverage + accuracy), ten-frame counting (build / add / subtract),
+  senses & environment sorting - next to the pop-up science book.
+* **Cartoon lesson videos:** every lesson plays an animated cartoon (Hakeem the owl, Noor and Sami) with scenes,
+  props, subtitles and the local narration voice; older lessons are converted automatically.
+* **Source code:** private GitHub repository `Sufyan-CYS/PalMind`; every change is committed and pushed.
+
 ## 7. Tests
 
 ```powershell
