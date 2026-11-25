@@ -184,3 +184,24 @@ body {
 .city3d-badge { animation: bob 3s ease-in-out infinite; }
 
 @keyframes wiggle { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+/* ---------- cartoon lesson videos ---------- */
+@keyframes cartoon-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes cartoon-talk { 0%, 100% { transform: scaleY(.35); } 50% { transform: scaleY(1); } }
+@keyframes cartoon-wave { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-18deg); } }
+@keyframes cartoon-speaking { 0%, 100% { transform: translateY(0) scale(1.06); } 50% { transform: translateY(-6px) scale(1.06); } }
+@keyframes cartoon-idle { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes cartoon-pop { 0% { transform: scale(0); opacity: 0; } 70% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes cartoon-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+@keyframes cartoon-cloud { from { transform: translateX(-40px); } to { transform: translateX(60px); } }
+@keyframes cartoon-sway { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
+.cartoon-blink { animation: cartoon-blink 4s infinite; }
+.cartoon-talk { animation: cartoon-talk .22s ease-in-out infinite; }
+.cartoon-wave { animation: cartoon-wave .9s ease-in-out infinite; }
+.cartoon-speaking { animation: cartoon-speaking .8s ease-in-out infinite; }
+.cartoon-idle { animation: cartoon-idle 3s ease-in-out infinite; }
+.cartoon-pop { transform-box: fill-box; transform-origin: center; animation: cartoon-pop .6s cubic-bezier(.2,.9,.3,1.3) both; }
+.cartoon-bounce { transform-box: fill-box; transform-origin: center; animation: cartoon-pop .6s ease both, cartoon-bounce 1.6s ease-in-out .6s infinite; }
+.cartoon-cloud { animation: cartoon-cloud 18s ease-in-out infinite alternate; }
+.cartoon-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: cartoon-sway 4s ease-in-out infinite; }
+.cartoon-pulse { animation: welcome-glow 4s ease-in-out infinite; }

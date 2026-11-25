@@ -13,7 +13,7 @@ interface Voice {
   speakOnPress: boolean;
   toggleSpeakOnPress: () => void;
   /** speak a line; `queue` waits for the current line to finish instead of interrupting it */
-  speak: (text: string, opts?: { queue?: boolean }) => void;
+  speak: (text: string, opts?: { queue?: boolean; onEnd?: () => void }) => void;
   canSpeak: boolean;
   sttAvailable: boolean;
   /** natural Piper voice served by the local server (works on tablets without Arabic voices) */
@@ -119,7 +119,7 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
   }, [playNow]);
 
   const speak = useCallback(
-    (text: string, opts: { queue?: boolean } = {}) => {
+    (text: string, opts: { queue?: boolean; onEnd?: () => void } = {}) => {
       if (!text) return;
       const now = Date.now();
       if (last.current.text === text && now - last.current.at < 1500) return; // same line twice
@@ -133,7 +133,10 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
         return;
       }
       queueRef.current = [];
-      playNow(text, playNext);
+      playNow(text, () => {
+        opts.onEnd?.();
+        playNext();
+      });
     },
     [playNow, playNext],
   );
