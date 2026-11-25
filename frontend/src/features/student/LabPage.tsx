@@ -8,6 +8,9 @@ import { studentApi } from '../../services/endpoints';
 import type { Experiment, Lab, Reward } from '../../services/types';
 import { BookLab } from './labs/BookLab';
 import { CircuitLab } from './labs/CircuitLab';
+import { MathLab } from './labs/MathLab';
+import { SortLab } from './labs/SortLab';
+import { TracingLab } from './labs/TracingLab';
 import { DensityLab } from './labs/DensityLab';
 import { PlantLab } from './labs/PlantLab';
 import { PageHeader } from './PageHeader';
@@ -81,6 +84,9 @@ function LabWorkbench({ lab }: { lab: Lab }) {
           {exp && lab.lab_type === 'density' && <DensityLab experiment={exp} onOutcome={setOutcome} />}
           {exp && lab.lab_type === 'plant' && <PlantLab experiment={exp} onOutcome={setOutcome} />}
           {exp && lab.lab_type === 'book3d' && <BookLab experiment={exp} onOutcome={setOutcome} />}
+          {exp && lab.lab_type === 'tracing' && <TracingLab experiment={exp} onOutcome={setOutcome} />}
+          {exp && lab.lab_type === 'mathlab' && <MathLab experiment={exp} onOutcome={setOutcome} />}
+          {exp && lab.lab_type === 'sort' && <SortLab experiment={exp} onOutcome={setOutcome} />}
         </div>
       </div>
       <aside className="card h-fit space-y-4 p-5">

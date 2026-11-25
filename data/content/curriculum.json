@@ -2190,6 +2190,301 @@
      }
     }
    ]
+  },
+  {
+   "code": "letters_tracing",
+   "lab_type": "tracing",
+   "min": 1,
+   "max": 2,
+   "title_ar": "مختبر كتابة الحروف",
+   "title_en": "Letter Tracing Lab",
+   "description_ar": "اكتب حروف كتاب «لغتنا الجميلة» بإصبعك فوق الخطّ المنقّط، والحاسوب يقيس دقّة كتابتك.",
+   "description_en": "Trace the letters with your finger; the computer measures how accurately you wrote.",
+   "experiments": [
+    {
+     "title_ar": "حروف لغتنا الجميلة",
+     "title_en": "Arabic letters",
+     "goal_ar": "اكتب ثلاثة حروف على الأقلّ بدقّة.",
+     "goal_en": "Trace at least three letters accurately.",
+     "config": {
+      "letters": [
+       "ر",
+       "د",
+       "ب",
+       "م",
+       "ن",
+       "س",
+       "ز",
+       "ح",
+       "ل",
+       "ت",
+       "ج",
+       "ف",
+       "ع",
+       "ش",
+       "ص",
+       "ق",
+       "ث",
+       "خ"
+      ],
+      "font": "Amiri, serif"
+     }
+    },
+    {
+     "title_ar": "حروف الإنجليزيّة",
+     "title_en": "English letters",
+     "goal_ar": "اكتب ثلاثة حروف إنجليزيّة.",
+     "goal_en": "Trace three English letters.",
+     "config": {
+      "letters": [
+       "A",
+       "B",
+       "C",
+       "D",
+       "E",
+       "F",
+       "G",
+       "H",
+       "a",
+       "b",
+       "c",
+       "d"
+      ],
+      "font": "\"Segoe UI\", Arial, sans-serif"
+     }
+    }
+   ]
+  },
+  {
+   "code": "math_counting",
+   "lab_type": "mathlab",
+   "min": 1,
+   "max": 2,
+   "title_ar": "مختبر العدّ والحساب",
+   "title_en": "Counting Lab",
+   "description_ar": "استخدم الإطار العشريّ: كوّن الأعداد، واجمع واطرح بالعدّادات المتحرّكة.",
+   "description_en": "Use a ten-frame to build numbers, add and take away with moving counters.",
+   "experiments": [
+    {
+     "title_ar": "أكوّن العدد",
+     "title_en": "Build the number",
+     "goal_ar": "ضع العدد المطلوب من التّفّاحات في الإطار.",
+     "goal_en": "Put the right number of apples in the frame.",
+     "config": {
+      "mode": "build",
+      "max": 9,
+      "emoji": "🍎"
+     }
+    },
+    {
+     "title_ar": "أجمع ضمن ٩",
+     "title_en": "Add within 9",
+     "goal_ar": "اجمع المجموعتين واختر الجواب.",
+     "goal_en": "Add the two groups and choose the answer.",
+     "config": {
+      "mode": "add",
+      "max": 9,
+      "emoji": "🍎"
+     }
+    },
+    {
+     "title_ar": "أطرح ضمن ٩",
+     "title_en": "Subtract within 9",
+     "goal_ar": "راقب ما يطير، وكم يبقى؟",
+     "goal_en": "Watch some fly away: how many are left?",
+     "config": {
+      "mode": "sub",
+      "max": 9,
+      "emoji": "🎈"
+     }
+    }
+   ]
+  },
+  {
+   "code": "senses_sort",
+   "lab_type": "sort",
+   "min": 1,
+   "max": 3,
+   "title_ar": "مختبر الحواسّ والبيئة",
+   "title_en": "Senses & Environment Lab",
+   "description_ar": "من كتاب التّنشئة الوطنيّة: صنّف الأشياء حسب الحاسّة الّتي نستعملها، وصنّف أعمالنا تجاه البيئة.",
+   "description_en": "From National Education: sort things by the sense we use, and sort actions that help or harm the environment.",
+   "experiments": [
+    {
+     "title_ar": "أيّ حاسّة نستعمل؟",
+     "title_en": "Which sense?",
+     "goal_ar": "ضع كلّ صورة عند الحاسّة المناسبة.",
+     "goal_en": "Put each picture with the right sense.",
+     "config": {
+      "categories": [
+       {
+        "id": "see",
+        "emoji": "👁️",
+        "ar": "نرى بالعين",
+        "en": "We see"
+       },
+       {
+        "id": "hear",
+        "emoji": "👂",
+        "ar": "نسمع بالأذن",
+        "en": "We hear"
+       },
+       {
+        "id": "smell",
+        "emoji": "👃",
+        "ar": "نشمّ بالأنف",
+        "en": "We smell"
+       },
+       {
+        "id": "taste",
+        "emoji": "👅",
+        "ar": "نتذوّق باللّسان",
+        "en": "We taste"
+       },
+       {
+        "id": "touch",
+        "emoji": "✋",
+        "ar": "نلمس باليد",
+        "en": "We touch"
+       }
+      ],
+      "items": [
+       {
+        "emoji": "🌈",
+        "ar": "قوس قزح",
+        "en": "rainbow",
+        "cat": "see"
+       },
+       {
+        "emoji": "🔔",
+        "ar": "جرس",
+        "en": "bell",
+        "cat": "hear"
+       },
+       {
+        "emoji": "🌹",
+        "ar": "وردة",
+        "en": "rose",
+        "cat": "smell"
+       },
+       {
+        "emoji": "🍋",
+        "ar": "ليمون حامض",
+        "en": "sour lemon",
+        "cat": "taste"
+       },
+       {
+        "emoji": "🧸",
+        "ar": "دبدوب ناعم",
+        "en": "soft teddy",
+        "cat": "touch"
+       },
+       {
+        "emoji": "🎵",
+        "ar": "نشيد",
+        "en": "song",
+        "cat": "hear"
+       },
+       {
+        "emoji": "🍯",
+        "ar": "عسل حلو",
+        "en": "sweet honey",
+        "cat": "taste"
+       },
+       {
+        "emoji": "⭐",
+        "ar": "نجمة في السّماء",
+        "en": "star in the sky",
+        "cat": "see"
+       },
+       {
+        "emoji": "🧊",
+        "ar": "ثلج بارد",
+        "en": "cold ice",
+        "cat": "touch"
+       },
+       {
+        "emoji": "🍞",
+        "ar": "خبز الطّابون",
+        "en": "fresh bread smell",
+        "cat": "smell"
+       }
+      ]
+     }
+    },
+    {
+     "title_ar": "أحافظ على بيئتي",
+     "title_en": "Caring for the environment",
+     "goal_ar": "صنّف الأعمال: تحافظ على البيئة أم تضرّها؟",
+     "goal_en": "Does each action protect or harm the environment?",
+     "config": {
+      "categories": [
+       {
+        "id": "good",
+        "emoji": "💚",
+        "ar": "تحافظ على البيئة",
+        "en": "Protects"
+       },
+       {
+        "id": "bad",
+        "emoji": "🚫",
+        "ar": "تضرّ البيئة",
+        "en": "Harms"
+       }
+      ],
+      "items": [
+       {
+        "emoji": "🌱",
+        "ar": "زراعة شجرة",
+        "en": "planting a tree",
+        "cat": "good"
+       },
+       {
+        "emoji": "🚰",
+        "ar": "إغلاق الصّنبور",
+        "en": "closing the tap",
+        "cat": "good"
+       },
+       {
+        "emoji": "🗑️",
+        "ar": "رمي النّفايات في السّلّة",
+        "en": "litter in the bin",
+        "cat": "good"
+       },
+       {
+        "emoji": "🔥",
+        "ar": "حرق النّفايات",
+        "en": "burning rubbish",
+        "cat": "bad"
+       },
+       {
+        "emoji": "💨",
+        "ar": "دخان السّيّارات",
+        "en": "car smoke",
+        "cat": "bad"
+       },
+       {
+        "emoji": "🪓",
+        "ar": "قطع الأشجار",
+        "en": "cutting trees",
+        "cat": "bad"
+       },
+       {
+        "emoji": "💧",
+        "ar": "جمع ماء المطر في البئر",
+        "en": "saving rainwater",
+        "cat": "good"
+       },
+       {
+        "emoji": "🥤",
+        "ar": "رمي العلب في الشّارع",
+        "en": "cans in the street",
+        "cat": "bad"
+       }
+      ]
+     }
+    }
+   ]
   }
  ]
 }
