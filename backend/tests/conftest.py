@@ -53,6 +53,7 @@ def no_real_llm(monkeypatch):
     """Tests never talk to a real Ollama; individual tests install a fake model when needed."""
     from app.services import llm_service
     monkeypatch.setattr(llm_service, "available", lambda: False)
+    monkeypatch.setattr(llm_service, "installed", lambda model: False)
 
 
 @pytest.fixture()
@@ -66,6 +67,7 @@ def fake_llm(monkeypatch):
         calls.append({"messages": messages, **kwargs})
         return replies.pop(0) if replies else "رد تجريبي من النموذج"
     monkeypatch.setattr(llm_service, "available", lambda: True)
+    monkeypatch.setattr(llm_service, "installed", lambda model: True)
     monkeypatch.setattr(llm_service, "chat", chat)
     return {"calls": calls, "replies": replies}
 

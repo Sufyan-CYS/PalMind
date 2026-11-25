@@ -26,3 +26,8 @@ data/database/*.backup-*.db
 .DS_Store
 Thumbs.db
 .claude/
+
+# Portable build output
+/dist/
+/build/
+*.spec

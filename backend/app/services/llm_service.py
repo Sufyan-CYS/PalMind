@@ -13,7 +13,7 @@ import urllib.error
 import urllib.request
 from typing import Any
 
-from app.core.config import OLLAMA_MODEL, OLLAMA_TIMEOUT, OLLAMA_URL
+from app.core.config import OLLAMA_MODEL, OLLAMA_TIMEOUT, OLLAMA_URL, OLLAMA_VISION_MODEL
 
 _status_cache: dict[str, Any] = {"at": 0.0, "value": None}
 
@@ -48,13 +48,28 @@ def available() -> bool:
     return bool(status()["available"])
 
 
-def chat(messages: list[dict[str, str]], *, json_mode: bool = False, max_tokens: int = 350,
-         temperature: float = 0.2) -> str:
-    """Send a chat to the local model and return its reply text."""
-    if not available():
-        raise LLMUnavailable(f"Local model {OLLAMA_MODEL} is not available (is Ollama running?)")
+def installed(model: str) -> bool:
+    return model in status()["installed_models"]
+
+
+def vision_available() -> bool:
+    return installed(OLLAMA_VISION_MODEL)
+
+
+_THINK = re.compile(r"<think>.*?(</think>|$)", re.S)
+
+
+def chat(messages: list[dict[str, Any]], *, json_mode: bool = False, max_tokens: int = 350,
+         temperature: float = 0.2, model: str | None = None) -> str:
+    """Send a chat to the local model and return its reply text.
+
+    ``model`` picks another installed model (e.g. the vision model); messages may carry
+    ``images`` (base64) for vision models. Qwen3 "thinking" is switched off and stripped."""
+    model = model or OLLAMA_MODEL
+    if not (available() if model == OLLAMA_MODEL else installed(model)):
+        raise LLMUnavailable(f"Local model {model} is not available (is Ollama running?)")
     payload: dict[str, Any] = {
-        "model": OLLAMA_MODEL,
+        "model": model,
         "messages": messages,
         "stream": False,
         "keep_alive": "30m",
@@ -62,12 +77,14 @@ def chat(messages: list[dict[str, str]], *, json_mode: bool = False, max_tokens:
     }
     if json_mode:
         payload["format"] = "json"
+    if model.startswith("qwen3"):
+        payload["think"] = False
     try:
         out = _request("/api/chat", payload, timeout=OLLAMA_TIMEOUT)
     except (urllib.error.URLError, OSError, ValueError) as e:
         _status_cache["value"] = None
         raise LLMUnavailable(str(e)) from e
-    text = (out.get("message") or {}).get("content", "").strip()
+    text = _THINK.sub("", (out.get("message") or {}).get("content", "")).strip()
     if not text:
         raise LLMUnavailable("Empty reply from the local model")
     return text

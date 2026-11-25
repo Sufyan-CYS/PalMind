@@ -8,7 +8,9 @@ import type { Messages } from '../i18n/messages';
 const NAV: { to: string; key: keyof Messages; icon: string; end?: boolean }[] = [
   { to: '/admin', key: 'dashboard', icon: '📊', end: true },
   { to: '/admin/students', key: 'students', icon: '🧑‍🎓' },
+  { to: '/admin/class', key: 'classView', icon: '🗺️' },
   { to: '/admin/content', key: 'contentMgmt', icon: '📚' },
+  { to: '/admin/tools', key: 'toolsMgmt', icon: '🧰' },
   { to: '/admin/logs', key: 'logs', icon: '📜' },
   { to: '/admin/settings', key: 'settings', icon: '⚙️' },
 ];
@@ -19,7 +21,7 @@ export default function AdminLayout() {
   const navigate = useNavigate();
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
-      <aside className="border-white/10 bg-navy md:w-60 md:border-e">
+      <aside className="no-print border-white/10 bg-navy md:w-60 md:border-e">
         <div className="flex items-center justify-between p-4 md:block">
           <Logo size={34} />
           <div className="flex gap-2 md:mt-4">

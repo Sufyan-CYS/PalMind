@@ -8,6 +8,9 @@ import { useAuth } from '../../context/AuthContext';
 import { useApi } from '../../hooks/useApi';
 import { useI18n } from '../../i18n/I18nContext';
 import { studentApi } from '../../services/endpoints';
+import { supportApi } from '../../services/support';
+import { OliveTree } from './support/OliveTree';
+import { MoodCheckin } from './support/Wellbeing';
 
 const ROUTES: Record<string, string> = {
   game: '/app/games',
@@ -22,7 +25,7 @@ const ROUTES: Record<string, string> = {
 /** Student home: the interactive city. Your grade's building glows; click it to enter. */
 export default function CityHome() {
   const { user } = useAuth();
-  const { t, L, dir } = useI18n();
+  const { t, L, dir, lang } = useI18n();
   const { labels, gradeLabel, gameLabel } = useCityLabels();
   const navigate = useNavigate();
   const myGrade = user?.grade_number ?? null;
@@ -33,6 +36,8 @@ export default function CityHome() {
   const path = useApi(() => studentApi.path(), []);
   const passport = useApi(() => studentApi.passport(), []);
   const games = useApi(() => studentApi.games(), []);
+  const placement = useApi(() => supportApi.placementStatus(), []);
+  const tree = useApi(() => supportApi.tree(), []);
 
   useEffect(() => {
     if (!toast) return;
@@ -111,6 +116,20 @@ export default function CityHome() {
             <p className="mt-1 text-xs text-cream/70">{L(focusStep, 'reason')}</p>
           </Link>
         )}
+        {placement.data?.needs_placement && (
+          <Link to="/app/return" className="card fade-up block border-orange/50 p-4 transition hover:border-orange" style={{ animationDelay: '.2s' }}>
+            <p className="text-xs font-semibold text-orange">🧭 {lang === 'ar' ? 'أهلا برجعتك!' : 'Welcome back!'}</p>
+            <p className="mt-1 font-bold">{lang === 'ar' ? 'اختبار العودة: خلّينا نعرف وين وصلت' : "Welcome-back check: let's see where you are"}</p>
+          </Link>
+        )}
+        {tree.data && !focus && (
+          <Link to="/app/passport" className="block" aria-label={lang === 'ar' ? 'شجرة زيتون الصف' : 'Class olive tree'}>
+            <OliveTree tree={tree.data} compact />
+          </Link>
+        )}
+        {!focus && (
+          <Link to="/app/calm" className="btn btn-ghost fade-up !py-1.5 text-xs">🌬️ {lang === 'ar' ? 'ركن الهدوء' : 'Calm corner'}</Link>
+        )}
         {focus && (
           <button className="btn btn-ghost fade-up !py-1.5 text-xs" onClick={() => { setFocus(null); setPanelOpen(false); }}>
             ⤢ {t('home')}
@@ -159,6 +178,7 @@ export default function CityHome() {
         </p>
       )}
 
+      <MoodCheckin />
       {toast && (
         <div role="status" className="fade-up absolute bottom-24 left-1/2 z-30 w-[90%] max-w-md -translate-x-1/2 rounded-2xl border border-orange/40 bg-navy-night/95 px-4 py-3 text-center text-sm xl:bottom-10">
           {toast}
