@@ -137,7 +137,7 @@ class VideoIn(_In):
     lesson_id: int
     title_ar: str
     title_en: str
-    kind: str = Field(default="scene", pattern="^(scene|file)$")
+    kind: str = Field(default="scene", pattern="^(scene|file|cartoon)$")
     file_path: Optional[str] = None
     scenes: list[dict[str, Any]] = Field(default_factory=list)
     duration_sec: int = 0
@@ -187,7 +187,7 @@ class GameIn(_In):
 
 class LabIn(_In):
     code: str = Field(min_length=2, max_length=40)
-    lab_type: str = Field(pattern="^(circuit|density|plant|book3d)$")
+    lab_type: str = Field(pattern="^(circuit|density|plant|book3d|tracing|mathlab|sort)$")
     title_ar: str
     title_en: str
     description_ar: str = ""

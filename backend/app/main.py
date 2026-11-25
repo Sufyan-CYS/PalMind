@@ -10,7 +10,19 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api.routes import activities, admin, admin_ai, admin_content, assessments, auth, catalog, passport, students, voice
+from app.api.routes import (
+    activities,
+    admin,
+    admin_ai,
+    admin_content,
+    assessments,
+    auth,
+    catalog,
+    passport,
+    recitation,
+    students,
+    voice,
+)
 from app.core.config import FRONTEND_DIST, MEDIA_DIR, settings
 
 TAGS = [
@@ -21,6 +33,7 @@ TAGS = [
     {"name": "Games, Labs & Books", "description": "Educational games, virtual labs and 3D books."},
     {"name": "Passport, Mentor & Feedback", "description": "Learning passport, offline smart mentor, feedback."},
     {"name": "Voice & Local AI", "description": "Offline speech in both directions (Whisper, Piper) and local AI status."},
+    {"name": "Recitation & Memorisation", "description": "تسميع: the local AI listens, scores memorisation word by word and schedules reviews."},
     {"name": "Admin", "description": "Dashboard, student management, logs, settings (admin role only)."},
     {"name": "Admin - Local AI", "description": "AI-drafted questions (reviewed before saving) and mentor chat logs."},
     {"name": "Admin - Content CRUD", "description": "Create / read / update / delete all educational content."},
@@ -53,7 +66,7 @@ async def security_headers(request: Request, call_next):
     return response
 
 
-for r in (auth, students, catalog, assessments, activities, passport, voice, admin, admin_ai, admin_content):
+for r in (auth, students, catalog, assessments, activities, passport, recitation, voice, admin, admin_ai, admin_content):
     app.include_router(r.router)
 
 
