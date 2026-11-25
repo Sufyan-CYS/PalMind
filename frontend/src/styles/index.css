@@ -182,3 +182,5 @@ body {
 .guide-caret { margin-inline-start: 2px; animation: guide-caret 1s steps(1) infinite; color: #2a9690; }
 
 .city3d-badge { animation: bob 3s ease-in-out infinite; }
+
+@keyframes wiggle { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }

@@ -5,7 +5,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import { studentApi } from '../../services/endpoints';
 import { PageHeader } from './PageHeader';
 
-const ICON: Record<string, string> = { circuit: '💡', density: '🌊', plant: '🌱', book3d: '📖' };
+const ICON: Record<string, string> = { circuit: '💡', density: '🌊', plant: '🌱', book3d: '📖', tracing: '✍️', mathlab: '🔢', sort: '👁️' };
 
 export default function LabsPage() {
   const { t, L } = useI18n();

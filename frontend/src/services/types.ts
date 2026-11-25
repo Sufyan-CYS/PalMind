@@ -51,7 +51,7 @@ export interface LearningPath { version: number; generated_at: string; focus_ar:
 
 export interface Game { id: number; subject_id: number; lesson_id: number | null; title_ar: string; title_en: string; game_type: 'quick_math' | 'memory' | 'word_order'; config: Record<string, unknown>; points: number; building_slot: number | null }
 export interface Experiment { id: number; lab_id: number; title_ar: string; title_en: string; goal_ar: string; goal_en: string; config: Record<string, unknown>; order_index: number }
-export interface Lab { id: number; code: string; lab_type: 'circuit' | 'density' | 'plant' | 'book3d'; title_ar: string; title_en: string; description_ar: string; description_en: string; min_grade: number; max_grade: number; experiments?: Experiment[] }
+export interface Lab { id: number; code: string; lab_type: 'circuit' | 'density' | 'plant' | 'book3d' | 'tracing' | 'mathlab' | 'sort'; title_ar: string; title_en: string; description_ar: string; description_en: string; min_grade: number; max_grade: number; experiments?: Experiment[] }
 export interface BookPage { id: number; page_number: number; title_ar: string; title_en: string; body_ar: string; body_en: string; icon: string }
 export interface Book { id: number; subject_code: string; min_grade: number; max_grade: number; title_ar: string; title_en: string; cover_color: string; pages?: BookPage[] }
 export interface Reward { id: number; points_earned: number; new_achievements: Achievement[] }
