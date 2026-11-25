@@ -15,6 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import CONTENT_DIR, MAX_GRADE
+from app.database import grade1
 from app.core.security import hash_secret, symbols_to_secret
 from app.models import (
     Avatar,
@@ -36,6 +37,7 @@ from app.models import (
     User,
     VirtualLab,
 )
+from app.models.recitation import RecitationItem
 from app.services.passport_service import get_or_create_passport
 
 GRADE_NAMES = [
@@ -150,6 +152,8 @@ GAME_SLOTS: list[tuple[int, str, str, str, str, int]] = [
     (5, "english", "word_order", "رتّب الحروف الإنجليزية", "English Letter Builder", 30),
     (6, "science", "word_order", "رتّب كلمات العلوم", "Science Word Builder", 30),
 ]
+# grade 1 (real textbooks) has National Education instead of Science
+SUBJECT_FALLBACK = {"science": "national"}
 QUICK_MATH_OPS = {1: ["+", "-"], 2: ["+", "-"], 3: ["×", "÷"], 4: ["×", "+"], 5: ["+", "-", "×"], 6: ["×", "÷"]}
 
 
@@ -174,10 +178,15 @@ def _add_lesson(db: Session, subject: Subject, order: int, data: dict, grade: in
     db.flush()
     for i, (kind, ar, en) in enumerate(data["contents"]):
         db.add(LearningContent(lesson_id=lesson.id, order_index=i, kind=kind, body_ar=ar, body_en=en))
-    scenes = [{"icon": ic, "text_ar": ar, "text_en": en} for ic, ar, en in data["scenes"]]
-    db.add(EducationalVideo(lesson_id=lesson.id, title_ar=f"فيديو: {data['title_ar']}",
-                            title_en=f"Video: {data['title_en']}", kind="scene", scenes=scenes,
-                            duration_sec=len(scenes) * 5))
+    if data.get("cartoon"):
+        db.add(EducationalVideo(lesson_id=lesson.id, title_ar=f"فيديو كرتوني: {data['title_ar']}",
+                                title_en=f"Cartoon: {data['title_en']}", kind="cartoon", scenes=data["cartoon"],
+                                duration_sec=len(data["cartoon"]) * 6))
+    else:
+        scenes = [{"icon": ic, "text_ar": ar, "text_en": en} for ic, ar, en in data["scenes"]]
+        db.add(EducationalVideo(lesson_id=lesson.id, title_ar=f"فيديو: {data['title_ar']}",
+                                title_en=f"Video: {data['title_en']}", kind="scene", scenes=scenes,
+                                duration_sec=len(scenes) * 5))
     act = InteractiveActivity(lesson_id=lesson.id, title_ar="اختبر نفسك", title_en="Check yourself",
                               instructions_ar="اختر الإجابة الصحيحة لكل سؤال.",
                               instructions_en="Choose the correct answer for each question.", pass_percent=70)
@@ -232,7 +241,7 @@ def ensure_games(db: Session, cur: dict | None = None) -> int:
     for grade in db.scalars(select(Grade).where(Grade.number <= MAX_GRADE)).all():
         subjects = {s.code: s for s in grade.subjects}
         for slot, code, gtype, t_ar, t_en, points in GAME_SLOTS:
-            subject = subjects.get(code)
+            subject = subjects.get(code) or subjects.get(SUBJECT_FALLBACK.get(code, ""))
             if subject is None:
                 continue
             games = db.scalars(select(EducationalGame).where(EducationalGame.subject_id == subject.id)).all()
@@ -273,11 +282,59 @@ def ensure_labs(db: Session, cur: dict | None = None) -> int:
     return added
 
 
+def ensure_grade1(db: Session) -> bool:
+    """Replace grade 1's sample content with the curriculum built from the grade-1 textbooks.
+
+    Idempotent: does nothing when grade 1 already has the textbook subjects (e.g. 'islamic').
+    """
+    grade = db.scalar(select(Grade).where(Grade.number == 1))
+    if grade is None or any(s.code == "islamic" for s in grade.subjects):
+        return False
+    for old in list(grade.subjects):  # cascades to lessons, questions, skills, games, videos
+        db.delete(old)
+    db.flush()
+    for order, (code, s_ar, s_en, icon, color) in enumerate(grade1.SUBJECTS):
+        subject = Subject(grade_id=grade.id, code=code, name_ar=s_ar, name_en=s_en, icon=icon, color=color,
+                          order_index=order)
+        db.add(subject)
+        db.flush()
+        for i, d in enumerate(grade1.lessons_for(code)):
+            _add_lesson(db, subject, i, d, 1)
+    db.flush()
+    db.expire(grade)
+    return True
+
+
+def ensure_recitations(db: Session) -> int:
+    """Load the grade-1 memorisation texts (Quran, poems, counting...) that are not there yet."""
+    grade = db.scalar(select(Grade).where(Grade.number == 1))
+    if grade is None:
+        return 0
+    subjects = {s.code: s for s in grade.subjects}
+    existing = {(r.subject_id, r.title) for r in db.scalars(select(RecitationItem))}
+    added = 0
+    for k, item in enumerate(grade1.RECITATIONS):
+        subject = subjects.get(item["subject"])
+        if subject is None or (subject.id, item["title"]) in existing:
+            continue
+        lesson = None
+        if item["lesson"]:
+            lesson = db.scalar(select(Lesson).where(Lesson.subject_id == subject.id, Lesson.title_ar == item["lesson"]))
+        db.add(RecitationItem(subject_id=subject.id, lesson_id=lesson.id if lesson else None, kind=item["kind"],
+                              title=item["title"], source=item["source"], lines=item["lines"], order_index=k))
+        added += 1
+    db.commit()
+    return added
+
+
 def seed_all(db: Session) -> str:
     if db.scalar(select(Grade.id).limit(1)):
+        g1 = ensure_grade1(db)
         n = ensure_games(db)
         labs = ensure_labs(db)
-        return f"Database already seeded - game halls checked ({n} games added/assigned), {labs} new lab(s)."
+        rec = ensure_recitations(db)
+        return (f"Database already seeded - grade 1 textbooks {'loaded' if g1 else 'present'}, "
+                f"{n} game(s) added/assigned, {labs} new lab(s), {rec} new recitation text(s).")
     cur = _load_curriculum()
 
     for code, ar, en, emoji, color in cur["avatars"]:
@@ -300,6 +357,7 @@ def seed_all(db: Session) -> str:
             for i, d in enumerate(lessons_data):
                 _add_lesson(db, subject, i, d, n)
 
+    ensure_grade1(db)
     ensure_games(db, cur)
 
     for b in cur["books"]:
@@ -319,6 +377,7 @@ def seed_all(db: Session) -> str:
                                                 goal_en=e["goal_en"], config=e["config"], order_index=i))
         db.add(vl)
     db.commit()
+    ensure_recitations(db)
     counts = {m.__tablename__: db.query(m).count() for m in (Grade, Subject, Lesson, Question, EducationalGame,
                                                              VirtualLab, EducationalBook, Avatar)}
     return f"Seeded: {counts}"
