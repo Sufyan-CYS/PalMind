@@ -22,6 +22,7 @@ ACHIEVEMENTS: dict[str, tuple[str, str, str]] = {
     "level_3": ("المستوى الثالث", "Reached level 3", "🚀"),
     "mentor_chat": ("صديق المرشد", "Talked to the mentor", "🤖"),
     "feedback_giver": ("صوت الطالب", "Shared feedback", "💬"),
+    "memorizer": ("حافظ متقن", "Memorised a text", "📜"),
 }
 
 

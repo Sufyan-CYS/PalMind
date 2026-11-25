@@ -6,7 +6,11 @@ def test_dashboard(client, admin_headers):
     r = client.get("/api/admin/dashboard", headers=admin_headers)
     assert r.status_code == 200
     d = r.json()
-    assert d["totals"]["grades"] == 6 and d["totals"]["lessons"] == 48
+    from app.database.session import SessionLocal
+    from app.models import Lesson
+    with SessionLocal() as db:
+        lessons = db.query(Lesson).count()
+    assert d["totals"]["grades"] == 6 and d["totals"]["lessons"] == lessons > 100  # grade 1 = full textbook curriculum
     assert len(d["activity_last_7_days"]) == 7
     assert len(d["students_per_grade"]) == 6
 
