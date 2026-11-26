@@ -1,6 +1,6 @@
 """Step 1: synthesize the narration with the local Piper voice and lay out the timeline.
 
-Run from backend/:  .venv/Scripts/python ../video/build_audio.py
+Run from backend/:  .venv/Scripts/python ../video/build_audio.py [narration.json] [timeline.json]
 Writes video/out/voice_<id>.wav and video/out/timeline.json (scene start/end, line times).
 """
 from __future__ import annotations
@@ -46,7 +46,9 @@ def to_wav(mp3: bytes) -> bytes:
     return buf.getvalue()
 
 
-script = json.loads((HERE / "narration.json").read_text(encoding="utf-8"))
+NARRATION = sys.argv[1] if len(sys.argv) > 1 else "narration.json"
+TIMELINE = sys.argv[2] if len(sys.argv) > 2 else "timeline.json"
+script = json.loads((HERE / NARRATION).read_text(encoding="utf-8"))
 t = 0.0
 scenes: dict[int, dict] = {}
 lines = []
@@ -58,7 +60,7 @@ for line in script["lines"]:
             prev["end"] = round(t + SCENE_TAIL, 2)
             t = prev["end"]
         scenes[sc] = {"start": round(t, 2)}
-        t += LEAD_IN[sc]
+        t += LEAD_IN.get(sc, 1.0) if NARRATION == "narration.json" else 1.0
     audio, media = voice_service.synthesize_any(line["text"], "ar")  # online narrator if configured, else Piper
     wav = audio if media == "audio/wav" else to_wav(audio)
     (OUT / f"voice_{line['id']}.wav").write_bytes(wav)
@@ -70,6 +72,7 @@ for line in script["lines"]:
 last = scenes[max(scenes)]
 last["end"] = round(t + SCENE_TAIL, 2)
 total = round(last["end"] + END_CARD, 2)
-timeline = {"scenes": {str(k): v for k, v in scenes.items()}, "lines": lines, "end_card": last["end"], "total": total}
-(OUT / "timeline.json").write_text(json.dumps(timeline, ensure_ascii=False, indent=1), encoding="utf-8")
+timeline = {"scenes": {str(k): v for k, v in scenes.items()}, "lines": lines, "end_card": last["end"], "total": total,
+            "style": script.get("style", "story"), "calm_scene": script.get("calm_scene")}
+(OUT / TIMELINE).write_text(json.dumps(timeline, ensure_ascii=False, indent=1), encoding="utf-8")
 print(json.dumps(timeline, ensure_ascii=False, indent=1))

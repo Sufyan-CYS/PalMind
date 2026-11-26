@@ -33,13 +33,17 @@ W, H, FPS, SR = 1920, 1080, 24, 44100
 PORT = 9333
 
 
-def build_page(timeline: dict) -> Path:
-    html = (HERE / "scene.html").read_text(encoding="utf-8")
+def build_page(timeline: dict, page: str = "scene.html") -> Path:
+    html = (HERE / page).read_text(encoding="utf-8")
     logo = "data:image/png;base64," + base64.b64encode((ASSETS / "logo-mark-dark.png").read_bytes()).decode()
     full = "data:image/png;base64," + base64.b64encode((ASSETS / "logo-full.png").read_bytes()).decode()
+    if "/*FILM_HELPERS*/" in html:  # other videos reuse the film's helpers and cartoon cast
+        film = (HERE / "scene.html").read_text(encoding="utf-8")
+        start, end = film.index("// ---------- helpers ----------"), film.index("// ---------- scene 1")
+        html = html.replace("/*FILM_HELPERS*/", film[start:end])
     html = html.replace("/*TIMELINE*/null", json.dumps(timeline, ensure_ascii=False))
     html = html.replace("{{LOGO}}", logo).replace("{{LOGO_FULL}}", full)
-    page = OUT / "scene_built.html"
+    page = OUT / f"{Path(page).stem}_built.html"
     page.write_text(html, encoding="utf-8")
     return page
 
@@ -158,22 +162,25 @@ def music(tl: dict, total: float) -> np.ndarray:
     sc = {int(k): v for k, v in tl["scenes"].items()}
     # scene 1: sparse and sad (A minor), gentle single notes
     t = 0.0
-    while t < sc[1]["end"]:
+    guide = tl.get("style") == "guide"
+    while not guide and t < sc[1]["end"]:
         pad(seq, t, 4.4, CHORDS["Am" if int(t / 4) % 2 == 0 else "F"], 0.16)
         t += 4.0
-    for i, n in enumerate(["E5", "C5", "A4", "C5", "E5", "D5", "C5", "B4", "A4", "E4"]):
+    for i, n in enumerate([] if guide else ["E5", "C5", "A4", "C5", "E5", "D5", "C5", "B4", "A4", "E4"]):
         pluck(seq, 1.5 + i * 1.9, n, 0.10, 1.6)
     # scenes 2-6: warmer and growing (C - G - Am - F), with arpeggios from the moment the school returns
     prog = ["C", "G", "Am", "F"]
-    t, k = sc[2]["start"], 0
+    t, k = (0.0 if guide else sc[2]["start"]), 0
+    arp_from = 2.0 if guide else sc[2]["start"] + 11
     end = tl["end_card"]
     while t < end:
         ch = prog[k % 4]
-        lift = 0.16 + 0.06 * min(1, (t - sc[2]["start"]) / 30)
+        lift = 0.16 + 0.06 * min(1, t / 30) if guide else 0.16 + 0.06 * min(1, (t - sc[2]["start"]) / 30)
         pad(seq, t, 4.4, CHORDS[ch], lift)
         last = sc[max(sc)]
-        calm = 5 in sc and len(sc) >= 7 and sc[5]["start"] - 1 <= t < sc[5]["end"]  # safe-corner scene: pads only
-        if t >= sc[2]["start"] + 11 and not calm:
+        cs = tl.get("calm_scene")
+        calm = bool(cs) and cs in sc and sc[cs]["start"] - 1 <= t < sc[cs]["end"]  # safe-corner scene: pads only
+        if t >= arp_from and not calm:
             for j in range(8):
                 pluck(seq, t + j * 0.5, ARP[ch][j % 4], 0.055 if t < last["start"] else 0.07, 0.9)
         t += 4.0
@@ -220,11 +227,13 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--stills", nargs="*", type=float)
     ap.add_argument("--out", default=str(OUT / "palmind-gaza.mp4"))
+    ap.add_argument("--page", default="scene.html")
+    ap.add_argument("--timeline", default="timeline.json")
     ap.add_argument("--crf", default="19", help="x264 quality: 19 = master, 26-28 = small file for sharing")
     ap.add_argument("--height", type=int, default=H, help="output height (e.g. 720 for a phone-sized copy)")
     args = ap.parse_args()
-    tl = json.loads((OUT / "timeline.json").read_text(encoding="utf-8"))
-    page = build_page(tl)
+    tl = json.loads((OUT / args.timeline).read_text(encoding="utf-8"))
+    page = build_page(tl, args.page)
     chrome = Chrome()
     try:
         chrome.open(page)
