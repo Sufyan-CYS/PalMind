@@ -19,7 +19,7 @@ OUT = HERE / "out"
 OUT.mkdir(exist_ok=True)
 
 # seconds of silence before each line, and the minimum length of each scene
-LEAD_IN = {1: 2.2, 2: 1.0, 3: 1.4, 4: 1.0, 5: 0.8, 6: 1.0}
+LEAD_IN = {1: 2.2, 2: 1.0, 3: 1.4, 4: 1.0, 5: 1.0, 6: 0.8, 7: 1.0}
 GAP = 0.9
 SCENE_TAIL = 1.2
 END_CARD = 6.0

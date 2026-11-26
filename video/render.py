@@ -171,9 +171,11 @@ def music(tl: dict, total: float) -> np.ndarray:
         ch = prog[k % 4]
         lift = 0.16 + 0.06 * min(1, (t - sc[2]["start"]) / 30)
         pad(seq, t, 4.4, CHORDS[ch], lift)
-        if t >= sc[2]["start"] + 11:
+        last = sc[max(sc)]
+        calm = 5 in sc and len(sc) >= 7 and sc[5]["start"] - 1 <= t < sc[5]["end"]  # safe-corner scene: pads only
+        if t >= sc[2]["start"] + 11 and not calm:
             for j in range(8):
-                pluck(seq, t + j * 0.5, ARP[ch][j % 4], 0.055 if t < sc[6]["start"] else 0.07, 0.9)
+                pluck(seq, t + j * 0.5, ARP[ch][j % 4], 0.055 if t < last["start"] else 0.07, 0.9)
         t += 4.0
         k += 1
     pad(seq, end, total - end, ["C3", "G3", "C4", "E4"], 0.2)
