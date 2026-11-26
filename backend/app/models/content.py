@@ -155,7 +155,7 @@ class EducationalGame(Base):
     skill_id: Mapped[Optional[int]] = mapped_column(ForeignKey("learning_skills.id", ondelete="SET NULL"))
     title_ar: Mapped[str] = mapped_column(String(160))
     title_en: Mapped[str] = mapped_column(String(160))
-    game_type: Mapped[str] = mapped_column(String(30))  # quick_math | memory | word_order
+    game_type: Mapped[str] = mapped_column(String(30))  # quick_math | memory | word_order | constellation
     config: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     points: Mapped[int] = mapped_column(Integer, default=30)
     # which of the six game-hall buildings in the city shows this game (1..6)

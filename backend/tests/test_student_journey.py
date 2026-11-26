@@ -108,8 +108,11 @@ def test_submit_validation(client, student_headers):
 
 def test_games_labs_books(client, student_headers):
     games = client.get("/api/games", headers=student_headers).json()
-    assert {g["game_type"] for g in games} == {"quick_math", "memory", "word_order"}
-    assert sorted(g["building_slot"] for g in games) == [1, 2, 3, 4, 5, 6]
+    assert {g["game_type"] for g in games} == {"quick_math", "memory", "word_order", "constellation"}
+    assert sorted(g["building_slot"] for g in games if g["building_slot"]) == [1, 2, 3, 4, 5, 6]
+    stars = [g for g in games if g["game_type"] == "constellation"]
+    assert len(stars) == 1 and stars[0]["building_slot"] is None
+    assert stars[0]["config"]["rules"] and stars[0]["config"]["rounds"] == 3
     g = games[0]
     r = client.post(f"/api/games/{g['id']}/results", json={"score": 8, "max_score": 10, "duration_sec": 60},
                     headers=student_headers)

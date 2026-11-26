@@ -327,6 +327,39 @@ def ensure_recitations(db: Session) -> int:
     return added
 
 
+# «كوكبة الأعداد الفضائية»: number patterns along a constellation, harder each grade.
+STAR_GAME = ("كوكبة الأعداد الفضائية", "Space Number Constellation", 40)
+STAR_RULES: dict[int, list[dict]] = {
+    1: [{"start": [1, 8], "steps": [1]}, {"start": [1, 6], "steps": [2]}, {"start": [2, 10], "steps": [1, 2]}],
+    2: [{"start": [2, 20], "steps": [2, 5]}, {"start": [10, 40], "steps": [10]}, {"start": [5, 30], "steps": [2, 5], "down": True}],
+    3: [{"start": [3, 12], "steps": [3, 4]}, {"start": [6, 30], "steps": [6, 7, 8]}, {"start": [10, 50], "steps": [5, 9], "down": True}],
+    4: [{"start": [20, 100], "steps": [11, 15, 25]}, {"start": [50, 200], "steps": [25, 50], "down": True}, {"start": [1, 3], "steps": [2], "geometric": True}],
+    5: [{"start": [100, 500], "steps": [25, 75, 125]}, {"start": [200, 900], "steps": [50, 150], "down": True}, {"start": [1, 4], "steps": [2, 3], "geometric": True}],
+    6: [{"start": [100, 999], "steps": [99, 125, 250]}, {"start": [1, 5], "steps": [2, 3], "geometric": True}, {"start": [500, 2000], "steps": [175, 250], "down": True}],
+}
+
+
+def ensure_star_games(db: Session) -> int:
+    """Add the constellation game to every grade's maths (idempotent). Shown in the games list, no city hall."""
+    t_ar, t_en, points = STAR_GAME
+    added = 0
+    for grade in db.scalars(select(Grade).where(Grade.number <= MAX_GRADE)).all():
+        subject = next((s for s in grade.subjects if s.code == "math"), None)
+        if subject is None:
+            continue
+        exists = db.scalar(select(EducationalGame.id).where(EducationalGame.subject_id == subject.id,
+                                                            EducationalGame.game_type == "constellation"))
+        if exists:
+            continue
+        rules = STAR_RULES.get(grade.number, STAR_RULES[6])
+        db.add(EducationalGame(subject_id=subject.id, lesson_id=subject.lessons[0].id if subject.lessons else None,
+                               game_type="constellation", title_ar=t_ar, title_en=t_en, points=points,
+                               config={"rules": rules, "rounds": 3, "hidden": 3 if grade.number > 1 else 2}))
+        added += 1
+    db.commit()
+    return added
+
+
 def ensure_reading(db: Session) -> int:
     """Load the reading-fluency passages that are not there yet (idempotent)."""
     from app.database.reading import PASSAGES
@@ -354,8 +387,10 @@ def seed_all(db: Session) -> str:
         labs = ensure_labs(db)
         rec = ensure_recitations(db)
         rd = ensure_reading(db)
+        stars = ensure_star_games(db)
         return (f"Database already seeded - grade 1 textbooks {'loaded' if g1 else 'present'}, "
-                f"{n} game(s) added/assigned, {labs} new lab(s), {rec} new recitation text(s), {rd} new reading passage(s).")
+                f"{n} game(s) added/assigned, {stars} constellation game(s), {labs} new lab(s), "
+                f"{rec} new recitation text(s), {rd} new reading passage(s).")
     cur = _load_curriculum()
 
     for code, ar, en, emoji, color in cur["avatars"]:
@@ -380,6 +415,7 @@ def seed_all(db: Session) -> str:
 
     ensure_grade1(db)
     ensure_games(db, cur)
+    ensure_star_games(db)
 
     for b in cur["books"]:
         book = EducationalBook(subject_code=b["subject_code"], min_grade=b["min"], max_grade=b["max"],
