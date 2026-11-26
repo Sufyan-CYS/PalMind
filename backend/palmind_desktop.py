@@ -9,7 +9,8 @@ Double-click PalMind.exe:
 A first run opens the setup page to create the teacher/admin account. If PalMind is already
 running, double-clicking again just opens another window.
 
-Options: --port 8000 (default; another free port is used if it is busy)
+Options: --port 8710 (default; its own port so it never mixes with a PalMind server on 8000;
+another free port is used if it is busy)
 """
 from __future__ import annotations
 
@@ -172,7 +173,7 @@ def _message(text: str) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="PalMind desktop app")
-    parser.add_argument("--port", type=int, default=int(os.getenv("PALMIND_PORT", "8000")))
+    parser.add_argument("--port", type=int, default=int(os.getenv("PALMIND_DESKTOP_PORT", "8710")))
     parser.add_argument("--console", action="store_true", help="log to the console instead of a file")
     parser.add_argument("--selftest", choices=(*VOICE_MODULES, "both"), help=argparse.SUPPRESS)
     args = parser.parse_args()
