@@ -25,6 +25,7 @@ const RecitationsList = lazy(() => import('./features/student/RecitePage').then(
 const RecitationPage = lazy(() => import('./features/student/RecitePage').then((m) => ({ default: m.RecitationPage })));
 const ReturnPage = lazy(() => import('./features/student/support/ReturnPage'));
 const SafeCorner = lazy(() => import('./features/student/support/SafeCorner'));
+const AdventureMap = lazy(() => import('./features/student/AdventureMap'));
 const JournalPage = lazy(() => import('./features/student/support/CarePages').then((m) => ({ default: m.JournalPage })));
 const ReadingPage = lazy(() => import('./features/student/support/CarePages').then((m) => ({ default: m.ReadingPage })));
 const ClassDashboard = lazy(() => import('./features/admin/ClassDashboard'));
@@ -81,6 +82,7 @@ export default function App() {
           <Route path="return" element={<ReturnPage />} />
           <Route path="calm" element={<SafeCorner />} />
           <Route path="journal" element={<JournalPage />} />
+          <Route path="adventure" element={<AdventureMap />} />
           <Route path="reading" element={<ReadingPage />} />
         </Route>
         <Route
