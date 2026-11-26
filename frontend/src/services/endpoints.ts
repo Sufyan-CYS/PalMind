@@ -11,6 +11,12 @@ export const authApi = {
   me: () => apiGet<T.SessionUser>('/api/auth/me', { cache: false }),
 };
 
+export const setupApi = {
+  status: () => apiGet<{ needs_admin: boolean; allowed_here: boolean }>('/api/setup/status', { cache: false }),
+  createAdmin: (body: { username: string; display_name: string; password: string; demo_student: boolean }) =>
+    apiSend<{ username: string; demo_student: string | null }>('/api/setup/admin', 'POST', body),
+};
+
 export const studentApi = {
   me: () => apiGet<T.SessionUser>('/api/students/me'),
   updateMe: (body: { display_name?: string; preferred_language?: 'ar' | 'en' }) => apiSend<T.SessionUser>('/api/students/me', 'PUT', body),

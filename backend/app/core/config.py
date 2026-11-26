@@ -50,6 +50,8 @@ ELEVENLABS_MODEL = os.getenv("PALMIND_ELEVENLABS_MODEL", "eleven_v4")
 # Free alternative: a local Levantine narrator (tools/leva_server.py, Leva-TTS) on this machine.
 LOCAL_NARRATOR_URL = os.getenv("PALMIND_LOCAL_NARRATOR_URL", "").rstrip("/")
 LOCAL_NARRATOR_VOICE = os.getenv("PALMIND_LOCAL_NARRATOR_VOICE", "leva")
+# replay a narrator's stored lines (data/content/voice) without running its server, e.g. "Saad" in the desktop app
+STORED_VOICE = os.getenv("PALMIND_STORED_VOICE", "")
 
 # PalMind covers grades 1-6 (one city building per grade; six more buildings are game halls).
 MAX_GRADE = 6

@@ -26,6 +26,7 @@ from app.core.config import (
     ELEVENLABS_VOICE_ID,
     LOCAL_NARRATOR_URL,
     LOCAL_NARRATOR_VOICE,
+    STORED_VOICE,
 )
 
 API = "https://api.elevenlabs.io/v1"
@@ -52,8 +53,14 @@ def configured() -> bool:
     return bool(provider())
 
 
+def _local_voice() -> str:
+    """The local narrator whose stored lines we use: the running server's, or a replay-only voice."""
+    return LOCAL_NARRATOR_VOICE if LOCAL_NARRATOR_URL else STORED_VOICE
+
+
 def _voice_tag() -> str:
-    return f"local|{LOCAL_NARRATOR_VOICE}" if LOCAL_NARRATOR_URL else f"{ELEVENLABS_MODEL}|{ELEVENLABS_VOICE_ID}"
+    v = _local_voice()
+    return f"local|{v}" if v else f"{ELEVENLABS_MODEL}|{ELEVENLABS_VOICE_ID}"
 
 
 def _key(text: str, lang: str) -> str:
@@ -61,7 +68,7 @@ def _key(text: str, lang: str) -> str:
 
 
 def stored(text: str, lang: str) -> Path | None:
-    if not (LOCAL_NARRATOR_URL or ELEVENLABS_VOICE_ID):
+    if not (_local_voice() or ELEVENLABS_VOICE_ID):
         return None
     for ext in (".wav", ".mp3"):
         p = STORE_DIR / f"{_key(text, lang)}{ext}"

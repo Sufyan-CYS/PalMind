@@ -93,6 +93,17 @@ python scripts\integration_check.py
   `powershell -File scripts\build-portable.ps1` after `pip install pyinstaller==6.11.1`) migrates and seeds the
   database, serves app + API on port 8000 and opens the browser. Copy `dist\PalMind` to a USB stick.
   Admin → 🧰 Tools shows the server address as a QR code for tablets and phones.
+* **Windows desktop app:** `powershell -File scripts\build-desktop.ps1` (needs `pip install pyinstaller==6.22.3 pillow`
+  and Inno Setup 7) builds `installer\Output\PalMind-Setup.exe` (~690 MB): a per-user install (no admin rights) with
+  desktop and Start-menu shortcuts. PalMind opens in its own window (Edge app mode); closing it stops the server.
+  It serves this computer only (`127.0.0.1`); use the portable server above for tablets and phones on the LAN.
+  * Inside: offline speech recognition (Whisper small), the Piper voices and Saad's stored lines (played with no
+    narrator server, `PALMIND_STORED_VOICE=Saad`). Not inside: Ollama + Qwen2.5/Gemma (install Ollama for the smart
+    mentor; the app starts it if installed) and Whisper large-v3-turbo.
+  * First run opens **/setup** to create the teacher/admin account (and an optional demo student). The setup page
+    works only while no admin exists and only from the computer itself; requests through a proxy or tunnel are refused.
+  * Each voice library is checked in a separate process at start-up and switched off if it fails, so a broken
+    voice never stops the app. Logs: `data\logs\desktop.log`. Uninstalling keeps `data\database` (the school's data).
 * **Raspberry Pi:** `bash scripts/raspberry-pi-setup.sh` installs PalMind as a boot-time service
   (written for Raspberry Pi OS Bookworm 64-bit; *not yet tested on real Pi hardware*; use `qwen2.5:3b` there).
 * **USB sync between servers:** Admin → 🧰 Tools → export a `palmind-sync*.json` file (students, passport,

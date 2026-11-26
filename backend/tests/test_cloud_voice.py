@@ -90,3 +90,19 @@ def test_free_local_narrator_is_preferred_and_stored(client, monkeypatch, tmp_pa
     # English is not spoken by the local narrator -> Piper
     monkeypatch.setattr(voice_service, "synthesize", lambda text, lang=None: b"RIFFpiper")
     assert client.get("/api/voice/speak", params={"text": "Hello", "lang": "en"}).content == b"RIFFpiper"
+
+
+def test_stored_voice_replays_offline_without_its_server(client, monkeypatch, tmp_path):
+    """Desktop app: Saad's stored lines play with no narrator server; new sentences use Piper."""
+    monkeypatch.setattr(cloud_voice, "LOCAL_NARRATOR_URL", "")
+    monkeypatch.setattr(cloud_voice, "STORED_VOICE", "Saad")
+    monkeypatch.setattr(cloud_voice, "STORE_DIR", tmp_path / "voice")
+    monkeypatch.setattr(cloud_voice.urllib.request, "urlopen", lambda *a, **k: (_ for _ in ()).throw(AssertionError("network")))
+    monkeypatch.setattr(voice_service, "synthesize", lambda text, lang=None: b"RIFFpiper")
+    spoken = voice_service.prepare_speech_text("يا هلا فيك", "ar")
+    (tmp_path / "voice").mkdir()
+    SAAD = b"RIFF" + b"\x01" * 300
+    (tmp_path / "voice" / f"{cloud_voice._key(spoken, 'ar')}.wav").write_bytes(SAAD)
+    assert cloud_voice._voice_tag() == "local|Saad"
+    assert client.get("/api/voice/speak", params={"text": "يا هلا فيك", "lang": "ar"}).content == SAAD
+    assert client.get("/api/voice/speak", params={"text": "جملة جديدة", "lang": "ar"}).content == b"RIFFpiper"
