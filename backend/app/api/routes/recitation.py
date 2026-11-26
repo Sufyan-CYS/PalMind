@@ -79,7 +79,7 @@ async def recite(item_id: int, audio: UploadFile = File(...), line_index: int | 
         raise HTTPException(413, "Recording too long")
     lang = "en" if item.subject.code == "english" else "ar"
     try:
-        transcript = await run_in_threadpool(voice_service.transcribe, data, lang)
+        transcript = await run_in_threadpool(voice_service.transcribe_accurate, data, lang)
     except voice_service.VoiceUnavailable as e:
         raise HTTPException(503, str(e))
     except Exception:
