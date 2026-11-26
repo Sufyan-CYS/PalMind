@@ -31,3 +31,6 @@ Thumbs.db
 /dist/
 /build/
 *.spec
+
+# Generated film output
+video/out/
