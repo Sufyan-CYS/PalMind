@@ -69,3 +69,24 @@ def test_without_key_nothing_goes_online(client, monkeypatch, tmp_path):
     monkeypatch.setattr(voice_service, "synthesize", lambda text, lang=None: b"RIFFfakewav")
     r = client.get("/api/voice/speak", params={"text": "مرحبا", "lang": "ar"})
     assert r.headers["content-type"] == "audio/wav"
+
+
+def test_free_local_narrator_is_preferred_and_stored(client, monkeypatch, tmp_path):
+    monkeypatch.setattr(cloud_voice, "LOCAL_NARRATOR_URL", "http://127.0.0.1:8020")
+    monkeypatch.setattr(cloud_voice, "STORE_DIR", tmp_path / "voice")
+    monkeypatch.setitem(cloud_voice._state, "down_until", 0.0)
+    WAV = b"RIFF" + b"\x00" * 300
+    calls = []
+
+    def fake_urlopen(req, timeout):
+        calls.append(req.full_url)
+        return FakeResponse(WAV)
+    monkeypatch.setattr(cloud_voice.urllib.request, "urlopen", fake_urlopen)
+    r = client.get("/api/voice/speak", params={"text": "يا هلا فيك", "lang": "ar"})
+    assert r.headers["content-type"] == "audio/wav" and r.content == WAV
+    assert calls == ["http://127.0.0.1:8020/speak"]
+    r = client.get("/api/voice/speak", params={"text": "يا هلا فيك", "lang": "ar"})
+    assert len(calls) == 1  # stored: plays from disk
+    # English is not spoken by the local narrator -> Piper
+    monkeypatch.setattr(voice_service, "synthesize", lambda text, lang=None: b"RIFFpiper")
+    assert client.get("/api/voice/speak", params={"text": "Hello", "lang": "en"}).content == b"RIFFpiper"

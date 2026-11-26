@@ -47,6 +47,9 @@ OLLAMA_TIMEOUT = int(os.getenv("PALMIND_OLLAMA_TIMEOUT", "90"))
 ELEVENLABS_API_KEY = os.getenv("PALMIND_ELEVENLABS_API_KEY", "")
 ELEVENLABS_VOICE_ID = os.getenv("PALMIND_ELEVENLABS_VOICE_ID", "")
 ELEVENLABS_MODEL = os.getenv("PALMIND_ELEVENLABS_MODEL", "eleven_v4")
+# Free alternative: a local Levantine narrator (tools/leva_server.py, Leva-TTS) on this machine.
+LOCAL_NARRATOR_URL = os.getenv("PALMIND_LOCAL_NARRATOR_URL", "").rstrip("/")
+LOCAL_NARRATOR_VOICE = os.getenv("PALMIND_LOCAL_NARRATOR_VOICE", "leva")
 
 # PalMind covers grades 1-6 (one city building per grade; six more buildings are game halls).
 MAX_GRADE = 6

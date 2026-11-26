@@ -1,4 +1,5 @@
-"""Online voice (ElevenLabs Eleven v4) for a natural Palestinian-dialect narrator.
+"""Narrator voice in Palestinian/Levantine dialect: a free local model (Leva-TTS server on this
+machine, preferred) or the online ElevenLabs Eleven v4 voice.
 
 * Used only when an API key and a voice are configured (``.env``: PALMIND_ELEVENLABS_API_KEY,
   PALMIND_ELEVENLABS_VOICE_ID). The dialect comes from the chosen voice - a Palestinian voice from
@@ -18,7 +19,14 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from app.core.config import CONTENT_DIR, ELEVENLABS_API_KEY, ELEVENLABS_MODEL, ELEVENLABS_VOICE_ID
+from app.core.config import (
+    CONTENT_DIR,
+    ELEVENLABS_API_KEY,
+    ELEVENLABS_MODEL,
+    ELEVENLABS_VOICE_ID,
+    LOCAL_NARRATOR_URL,
+    LOCAL_NARRATOR_VOICE,
+)
 
 API = "https://api.elevenlabs.io/v1"
 STORE_DIR = CONTENT_DIR / "voice"
@@ -32,19 +40,39 @@ class CloudVoiceError(RuntimeError):
     pass
 
 
+def provider() -> str:
+    if LOCAL_NARRATOR_URL:
+        return "local"
+    if ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID:
+        return "elevenlabs"
+    return ""
+
+
 def configured() -> bool:
-    return bool(ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID)
+    return bool(provider())
+
+
+def _voice_tag() -> str:
+    return f"local|{LOCAL_NARRATOR_VOICE}" if LOCAL_NARRATOR_URL else f"{ELEVENLABS_MODEL}|{ELEVENLABS_VOICE_ID}"
 
 
 def _key(text: str, lang: str) -> str:
-    return hashlib.sha1(f"{ELEVENLABS_MODEL}|{ELEVENLABS_VOICE_ID}|{lang}|{text}".encode("utf-8")).hexdigest()
+    return hashlib.sha1(f"{_voice_tag()}|{lang}|{text}".encode("utf-8")).hexdigest()
 
 
 def stored(text: str, lang: str) -> Path | None:
-    if not ELEVENLABS_VOICE_ID:
+    if not (LOCAL_NARRATOR_URL or ELEVENLABS_VOICE_ID):
         return None
-    p = STORE_DIR / f"{_key(text, lang)}.mp3"
-    return p if p.exists() else None
+    for ext in (".wav", ".mp3"):
+        p = STORE_DIR / f"{_key(text, lang)}{ext}"
+        if p.exists():
+            return p
+    return None
+
+
+def media_type(path_or_bytes) -> str:
+    data = path_or_bytes if isinstance(path_or_bytes, bytes) else path_or_bytes.read_bytes()[:4]
+    return "audio/wav" if data[:4] == b"RIFF" else "audio/mpeg"
 
 
 def _request(path: str, payload: dict | None = None, query: str = "") -> bytes:
@@ -64,7 +92,9 @@ def speak(text: str, lang: str) -> bytes:
     if not configured():
         raise CloudVoiceError("ElevenLabs is not configured")
     if time.time() < _state["down_until"]:
-        raise CloudVoiceError("ElevenLabs recently unreachable - using the local voice")
+        raise CloudVoiceError("narrator recently unreachable - using the Piper voice")
+    if provider() == "local":
+        return _speak_local(text, lang)
     body = {"text": text, "model_id": ELEVENLABS_MODEL, "language_code": lang,
             "voice_settings": {"stability": 0.5, "similarity_boost": 0.8, "use_speaker_boost": True}}
     try:
@@ -77,6 +107,26 @@ def speak(text: str, lang: str) -> bytes:
         raise CloudVoiceError("empty audio from ElevenLabs")
     STORE_DIR.mkdir(parents=True, exist_ok=True)
     (STORE_DIR / f"{_key(text, lang)}.mp3").write_bytes(audio)
+    return audio
+
+
+def _speak_local(text: str, lang: str) -> bytes:
+    """Free local narrator (tools/leva_server.py). Arabic only; English stays with Piper."""
+    if lang != "ar":
+        raise CloudVoiceError("the local narrator speaks Arabic only")
+    req = urllib.request.Request(f"{LOCAL_NARRATOR_URL}/speak", data=json.dumps({"text": text}).encode("utf-8"),
+                                 method="POST", headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:  # noqa: S310 - local URL from settings
+            audio = r.read()
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        with _lock:
+            _state["down_until"] = time.time() + BACKOFF_S
+        raise CloudVoiceError(str(e)) from e
+    if audio[:4] != b"RIFF":
+        raise CloudVoiceError("the local narrator returned no audio")
+    STORE_DIR.mkdir(parents=True, exist_ok=True)
+    (STORE_DIR / f"{_key(text, lang)}.wav").write_bytes(audio)
     return audio
 
 
