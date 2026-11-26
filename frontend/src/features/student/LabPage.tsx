@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams } from 'react-router';
 import { DataView } from '../../components/ui/States';
 import { useApi } from '../../hooks/useApi';
 import { useI18n } from '../../i18n/I18nContext';

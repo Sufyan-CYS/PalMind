@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router';
 import { DataView } from '../../components/ui/States';
 import { useApi } from '../../hooks/useApi';
 import { reportsApi, type LessonPlan } from '../../services/support';

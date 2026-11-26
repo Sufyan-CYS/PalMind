@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactNode } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { Spinner } from './components/ui/States';
 import { useAuth } from './context/AuthContext';
 import AdminLayout from './layouts/AdminLayout';

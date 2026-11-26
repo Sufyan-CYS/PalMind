@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { ConnectionBadge, LanguageToggle, VoiceToggle } from '../components/ui/Controls';
 import { Logo } from '../components/ui/Logo';
 import { useAuth } from '../context/AuthContext';

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router';
 import { useRecorder } from '../../components/ui/useRecorder';
 import { DataView, SkeletonGrid } from '../../components/ui/States';
 import { useVoice } from '../../context/VoiceContext';

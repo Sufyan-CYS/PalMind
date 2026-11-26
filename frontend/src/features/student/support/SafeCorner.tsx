@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { useVoice } from '../../../context/VoiceContext';
 import { useI18n } from '../../../i18n/I18nContext';
 import { PageHeader } from '../PageHeader';

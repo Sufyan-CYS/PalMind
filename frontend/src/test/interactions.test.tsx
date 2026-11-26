@@ -1,7 +1,7 @@
 /** User-interaction tests: avatar login flow and taking a quiz (API mocked at the fetch boundary). */
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from '../context/AuthContext';
 import { QuizRunner } from '../features/student/QuizRunner';

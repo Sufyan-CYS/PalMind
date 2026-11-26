@@ -1,12 +1,12 @@
 import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 import { I18nProvider, type Lang } from '../i18n/I18nContext';
 
 export function renderWithProviders(ui: ReactElement, { route = '/', lang = 'ar' as Lang } = {}) {
   return render(
-    <MemoryRouter initialEntries={[route]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={[route]}>
       <I18nProvider initial={lang}>{ui}</I18nProvider>
     </MemoryRouter>,
   );
