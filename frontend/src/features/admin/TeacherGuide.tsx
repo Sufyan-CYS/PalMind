@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 
 /** «دليل المعلّم السريع»: from switching the server on to printing the weekly plan, in eight steps. */
 const STEPS: { icon: string; title: string; items: string[]; link?: [string, string] }[] = [

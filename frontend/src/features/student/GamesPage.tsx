@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { DataView, SkeletonGrid } from '../../components/ui/States';
 import { useApi } from '../../hooks/useApi';
 import { useI18n } from '../../i18n/I18nContext';

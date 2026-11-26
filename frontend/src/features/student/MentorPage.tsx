@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { MicButton } from '../../components/ui/MicButton';
 import { Spinner } from '../../components/ui/States';
 import { useVoice } from '../../context/VoiceContext';

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams } from 'react-router';
 import { Logo } from '../../components/ui/Logo';
 import { DataView } from '../../components/ui/States';
 import { useApi } from '../../hooks/useApi';

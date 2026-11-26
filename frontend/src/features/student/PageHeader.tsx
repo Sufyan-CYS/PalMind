@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { useI18n } from '../../i18n/I18nContext';
 
 export function PageHeader({ icon, title, subtitle, back, actions }: { icon?: string; title: string; subtitle?: string; back?: string; actions?: ReactNode }) {

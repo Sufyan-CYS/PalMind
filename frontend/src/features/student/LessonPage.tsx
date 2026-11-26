@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router';
 import { Stars } from '../../components/ui/Controls';
 import { DataView, Spinner } from '../../components/ui/States';
 import { useApi } from '../../hooks/useApi';

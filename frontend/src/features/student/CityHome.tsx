@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router';
 import { type Slot } from '../../components/city/CityScene';
 import { CityView } from '../../components/city/CityView';
 import { useCityLabels } from '../../components/city/useCityLabels';

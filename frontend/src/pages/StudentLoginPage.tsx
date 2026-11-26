@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { CityView } from '../components/city/CityView';
 import { GuideCoach } from '../components/guide/GuideCoach';
 import { voiceLine, type LineKey } from '../components/guide/voiceLines';

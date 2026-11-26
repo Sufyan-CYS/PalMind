@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { CityView } from '../components/city/CityView';
 import { GuideCoach } from '../components/guide/GuideCoach';
 import { voiceLine } from '../components/guide/voiceLines';

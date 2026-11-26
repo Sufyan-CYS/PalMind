@@ -1,7 +1,7 @@
 /** Recitation page: learn mode hides words, recite mode records and shows per-word results. */
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { VoiceProvider } from '../context/VoiceContext';
 import { RecitationPage } from '../features/student/RecitePage';

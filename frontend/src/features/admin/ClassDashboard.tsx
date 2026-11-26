@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { DataView } from '../../components/ui/States';
 import { useApi } from '../../hooks/useApi';
 import { useI18n } from '../../i18n/I18nContext';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { careApi, reportsApi, teacherApi, type SafeguardAlert, type Worksheet } from '../../services/support';
 import { LessonPlanView } from './ClassReports';
 import { MOODS } from '../student/support/Wellbeing';
