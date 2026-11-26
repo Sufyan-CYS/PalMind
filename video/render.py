@@ -218,6 +218,7 @@ def main() -> None:
     ap.add_argument("--stills", nargs="*", type=float)
     ap.add_argument("--out", default=str(OUT / "palmind-gaza.mp4"))
     ap.add_argument("--crf", default="19", help="x264 quality: 19 = master, 26-28 = small file for sharing")
+    ap.add_argument("--height", type=int, default=H, help="output height (e.g. 720 for a phone-sized copy)")
     args = ap.parse_args()
     tl = json.loads((OUT / "timeline.json").read_text(encoding="utf-8"))
     page = build_page(tl)
@@ -233,7 +234,9 @@ def main() -> None:
         frames = math.ceil(total * FPS)
         container = av.open(args.out, "w")
         vs = container.add_stream("libx264", rate=FPS)
-        vs.width, vs.height, vs.pix_fmt = W, H, "yuv420p"
+        oh = args.height
+        ow = round(W * oh / H / 2) * 2
+        vs.width, vs.height, vs.pix_fmt = ow, oh, "yuv420p"
         vs.options = {"crf": args.crf, "preset": "medium", "tune": "animation"}
         aus = container.add_stream("aac", rate=SR)
         aus.layout = "stereo"
@@ -244,7 +247,7 @@ def main() -> None:
         for i in range(frames):
             jpg = chrome.shot(i / FPS)
             with av.open(io.BytesIO(jpg), format="mjpeg") as img:
-                frame = next(img.decode(video=0)).reformat(W, H, "yuv420p")
+                frame = next(img.decode(video=0)).reformat(ow, oh, "yuv420p")
             frame.pts = i
             for pkt in vs.encode(frame):
                 container.mux(pkt)
