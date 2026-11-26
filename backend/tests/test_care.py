@@ -55,7 +55,7 @@ def test_reading_fluency_scores_words_correct_per_minute(client, admin_headers, 
     passages = client.get("/api/reading", headers=h).json()
     assert passages and passages[0]["last"] is None
     p = passages[0]
-    monkeypatch.setattr(voice_service, "transcribe", lambda audio, lang: p["text"])
+    monkeypatch.setattr(voice_service, "transcribe_accurate", lambda audio, lang: p["text"])
     r = client.post(f"/api/reading/{p['id']}/attempt", headers=h, data={"duration_ms": "30000"},
                     files={"audio": ("a.webm", b"\x1a\x45", "audio/webm")})
     assert r.status_code == 200, r.text

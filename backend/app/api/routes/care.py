@@ -145,7 +145,7 @@ async def reading_attempt(passage_id: int, duration_ms: int = Form(..., ge=1000,
     if len(data) > MAX_AUDIO:
         raise HTTPException(413, "Recording too long")
     try:
-        transcript = await run_in_threadpool(voice_service.transcribe, data, "ar")
+        transcript = await run_in_threadpool(voice_service.transcribe_accurate, data, "ar")
     except voice_service.VoiceUnavailable as e:
         raise HTTPException(503, "Speech recognition is not installed on this server") from e
     f = reading_service.score(p.text, transcript, duration_ms / 1000)

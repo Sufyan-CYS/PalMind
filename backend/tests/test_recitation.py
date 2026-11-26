@@ -81,7 +81,7 @@ def test_grade1_has_textbook_subjects_and_memorisation_texts(client, admin_heade
 def test_recite_whole_text_and_line(client, admin_headers, monkeypatch):
     headers = _grade1_student(client, admin_headers, "rec.kid2")
     ikhlas = next(i for i in client.get("/api/recitations", headers=headers).json() if i["title"] == "سورة الإخلاص")
-    monkeypatch.setattr(voice_service, "transcribe", lambda audio, lang: "قل هو الله احد الله الصمد لم يلد ولم يولد ولم يكن له كفوا احد")
+    monkeypatch.setattr(voice_service, "transcribe_accurate", lambda audio, lang: "قل هو الله احد الله الصمد لم يلد ولم يولد ولم يكن له كفوا احد")
     r = client.post(f"/api/recitations/{ikhlas['id']}/attempt", headers=headers,
                     files={"audio": ("a.webm", b"\x1a\x45", "audio/webm")})
     assert r.status_code == 200, r.text
@@ -89,7 +89,7 @@ def test_recite_whole_text_and_line(client, admin_headers, monkeypatch):
     assert body["score"] == 1.0 and body["progress"]["level"] == 1 and body["points_earned"] == 20
     assert any(a["code"] == "memorizer" for a in body["new_achievements"])
 
-    monkeypatch.setattr(voice_service, "transcribe", lambda audio, lang: "الله")
+    monkeypatch.setattr(voice_service, "transcribe_accurate", lambda audio, lang: "الله")
     r = client.post(f"/api/recitations/{ikhlas['id']}/attempt?line_index=1", headers=headers,
                     files={"audio": ("a.webm", b"\x1a\x45", "audio/webm")})
     assert r.json()["score"] == 0.5 and r.json()["progress"]["level"] == 1  # a single line never lowers the level
@@ -110,7 +110,7 @@ def test_recitation_access_and_validation(client, admin_headers, student_headers
 
     def unavailable(*a, **k):
         raise voice_service.VoiceUnavailable("no model")
-    monkeypatch.setattr(voice_service, "transcribe", unavailable)
+    monkeypatch.setattr(voice_service, "transcribe_accurate", unavailable)
     assert client.post(f"/api/recitations/{grade1_item}/attempt", headers=headers,
                        files={"audio": ("a.webm", b"x", "audio/webm")}).status_code == 503
 
