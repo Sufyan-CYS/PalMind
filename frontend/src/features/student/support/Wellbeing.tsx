@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useOptionalAuth } from '../../../context/AuthContext';
 import { useVoice } from '../../../context/VoiceContext';
 import { useI18n } from '../../../i18n/I18nContext';
 import { supportLine } from '../../../components/guide/voiceLines';
@@ -27,6 +28,8 @@ const REPLY: Record<Mood, string> = {
 /** «كيف حاسس اليوم؟» - one tap a day. No diagnosis: it only lets the teacher notice and care. */
 export function MoodCheckin() {
   const { lang } = useI18n();
+  const user = useOptionalAuth()?.user;
+  const firstName = (user?.display_name ?? '').split(' ')[0];
   const tx = (ar: string, en: string) => (lang === 'ar' ? ar : en);
   const { speak } = useVoice();
   const navigate = useNavigate();
@@ -42,7 +45,8 @@ export function MoodCheckin() {
         setOpen(true);
         const h = new Date().getHours();
         const day = Math.floor(Date.now() / 86400000);
-        speak(`${supportLine('welcomeBack', lang, day)} ${supportLine(h < 15 ? 'morning' : 'evening', lang, day)}`);
+        const hello = firstName ? (lang === 'ar' ? `يا هلا يا ${firstName}! ` : `Hi ${firstName}! `) : '';
+        speak(`${hello}${supportLine('welcomeBack', lang, day)} ${supportLine(h < 15 ? 'morning' : 'evening', lang, day)}`);
       }
     }).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -60,7 +64,7 @@ export function MoodCheckin() {
         {!answer ? (
           <>
             <p className="text-4xl">🦉</p>
-            <h2 className="mt-2 text-xl font-black">{tx('صباح الخير! كيف حاسس اليوم؟', 'Hi! How do you feel today?')}</h2>
+            <h2 className="mt-2 text-xl font-black">{tx(`${new Date().getHours() < 15 ? 'صباح الخير' : 'مسا الخير'}${firstName ? ` يا ${firstName}` : ''}! كيف حاسس اليوم؟`, `Hi${firstName ? ` ${firstName}` : ''}! How do you feel today?`)}</h2>
             <div className="mt-5 grid grid-cols-3 gap-3">
               {MOODS.map((m) => (
                 <button key={m.mood} className="flex flex-col items-center rounded-2xl border border-white/10 bg-white/5 p-3 transition hover:-translate-y-1 hover:border-orange/60"
@@ -100,7 +104,7 @@ const PHASES = [
 const ROUNDS = 5;
 
 /** Calm corner: a guided breathing exercise with Hakeem's voice (4-3-5 seconds, five rounds). */
-export function CalmPage() {
+export function CalmPage({ embedded = false }: { embedded?: boolean }) {
   const { lang } = useI18n();
   const tx = (ar: string, en: string) => (lang === 'ar' ? ar : en);
   const { speak } = useVoice();
@@ -126,7 +130,7 @@ export function CalmPage() {
   const finished = round >= ROUNDS;
   return (
     <div>
-      <PageHeader icon="🌬️" title={tx('ركن الهدوء', 'Calm corner')} subtitle={tx('تمرين تنفّس صغير مع حكيم، بيساعدك تهدى وتركّز.', 'A short breathing exercise with Hakeem.')} back="/app" />
+      {!embedded && <PageHeader icon="🌬️" title={tx('ركن الهدوء', 'Calm corner')} subtitle={tx('تمرين تنفّس صغير مع حكيم، بيساعدك تهدى وتركّز.', 'A short breathing exercise with Hakeem.')} back="/app" />}
       <div className="card mx-auto flex max-w-lg flex-col items-center p-8 text-center">
         <div className="relative flex h-64 w-64 items-center justify-center">
           <div className="absolute inset-0 rounded-full bg-teal-glow/20 blur-2xl transition-transform ease-in-out"

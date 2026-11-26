@@ -93,3 +93,8 @@ export function useAuth(): AuthState {
   if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
   return ctx;
 }
+
+/** Like useAuth, but returns null outside an AuthProvider (for small widgets that only personalise). */
+export function useOptionalAuth(): AuthState | null {
+  return useContext(Ctx);
+}
