@@ -242,6 +242,17 @@ def explain_mistake(db: Session, profile: StudentProfile, question, selected_ind
 
 
 def ask(db: Session, profile: StudentProfile, message: str, lang: str) -> tuple[MentorMessage, MentorMessage]:
+    # Safeguarding first: a worrying message never goes to the model; a real adult is told at once.
+    from app.services import safeguarding
+    concern = safeguarding.detect(message)
+    if concern:
+        safeguarding.raise_alert(db, profile, message, concern)
+        q = MentorMessage(student_id=profile.id, sender="student", text=message.strip(), meta={})
+        r = MentorMessage(student_id=profile.id, sender="mentor", text=safeguarding.reply(lang),
+                          meta={"intent": "safeguarding", "engine": "rules", "links": []})
+        db.add_all([q, r])
+        db.commit()
+        return q, r
     text, meta = build_reply(db, profile, message, lang)
     # Topics that are not in the student's lessons get the safe rule-based answer, never a free model answer.
     off_curriculum = meta["intent"] == "explain" and not meta["links"]

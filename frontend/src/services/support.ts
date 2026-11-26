@@ -113,3 +113,25 @@ export const teacherApi = {
   syncExportUrl: (grade?: number) => `/api/admin/sync/export${grade ? `?grade=${grade}` : ''}`,
   serverInfo: () => apiGet<{ urls: string[] }>('/api/admin/server-info', { cache: false }),
 };
+
+// ---------------------------------------------------------------- care & reading
+export interface JournalEntry { id: number; prompt: string; text: string; has_drawing: boolean; created_at: string }
+export interface Passage { id: number; title: string; text: string; words: number; last: { wcpm: number; accuracy: number; at: string } | null }
+export interface FluencyResult {
+  wcpm: number; accuracy: number; words_total: number; words_correct: number; band: 'on_track' | 'growing' | 'needs_support';
+  words: { word: string; status: 'ok' | 'wrong' | 'missing'; heard: string }[]; transcript: string;
+}
+export interface SafeguardAlert { id: number; student: string; user_id: number; category: 'self_harm' | 'abuse' | 'danger'; excerpt: string; created_at: string; resolved: boolean; note: string }
+
+export const careApi = {
+  journalPrompt: () => apiGet<{ prompt: string }>('/api/journal/prompt', { cache: false }),
+  journal: () => apiGet<JournalEntry[]>('/api/journal', { cache: false }),
+  addJournal: (body: { prompt: string; text: string; drawing_png?: string | null }) => apiSend<JournalEntry>('/api/journal', 'POST', body),
+  deleteJournal: (id: number) => apiSend<void>(`/api/journal/${id}`, 'DELETE'),
+  drawingUrl: (id: number) => `/api/journal/${id}/drawing`,
+  passages: () => apiGet<Passage[]>('/api/reading', { cache: false }),
+  readAttempt: (id: number, audio: Blob, durationMs: number) =>
+    upload<FluencyResult>(`/api/reading/${id}/attempt`, { duration_ms: String(Math.round(durationMs)), audio: new File([audio], 'reading.webm', { type: audio.type || 'audio/webm' }) }),
+  alerts: () => apiGet<SafeguardAlert[]>('/api/admin/safeguarding', { cache: false }),
+  resolveAlert: (id: number, note: string) => apiSend<{ ok: boolean }>(`/api/admin/safeguarding/${id}/resolve`, 'POST', { note }),
+};

@@ -24,6 +24,9 @@ ACHIEVEMENTS: dict[str, tuple[str, str, str]] = {
     "feedback_giver": ("صوت الطالب", "Shared feedback", "💬"),
     "memorizer": ("حافظ متقن", "Memorised a text", "📜"),
     "placement_done": ("جواز العودة جاهز", "Return passport ready", "🧭"),
+    "journal_writer": ("دفتري الحلو", "My kind journal", "📔"),
+    "reader": ("قارئ شاطر", "Fluent reader", "📖"),
+    "peer_tutor": ("معلّم صغير", "Little teacher", "🤝"),
 }
 
 

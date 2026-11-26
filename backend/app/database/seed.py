@@ -327,14 +327,35 @@ def ensure_recitations(db: Session) -> int:
     return added
 
 
+def ensure_reading(db: Session) -> int:
+    """Load the reading-fluency passages that are not there yet (idempotent)."""
+    from app.database.reading import PASSAGES
+    from app.models.support import ReadingPassage
+
+    grades = {g.number: g for g in db.scalars(select(Grade))}
+    existing = {(r.grade_id, r.title) for r in db.scalars(select(ReadingPassage))}
+    added = 0
+    for number, items in PASSAGES.items():
+        grade = grades.get(number)
+        if grade is None:
+            continue
+        for k, (title, text) in enumerate(items):
+            if (grade.id, title) not in existing:
+                db.add(ReadingPassage(grade_id=grade.id, title=title, text=text, order_index=k))
+                added += 1
+    db.commit()
+    return added
+
+
 def seed_all(db: Session) -> str:
     if db.scalar(select(Grade.id).limit(1)):
         g1 = ensure_grade1(db)
         n = ensure_games(db)
         labs = ensure_labs(db)
         rec = ensure_recitations(db)
+        rd = ensure_reading(db)
         return (f"Database already seeded - grade 1 textbooks {'loaded' if g1 else 'present'}, "
-                f"{n} game(s) added/assigned, {labs} new lab(s), {rec} new recitation text(s).")
+                f"{n} game(s) added/assigned, {labs} new lab(s), {rec} new recitation text(s), {rd} new reading passage(s).")
     cur = _load_curriculum()
 
     for code, ar, en, emoji, color in cur["avatars"]:
@@ -378,6 +399,7 @@ def seed_all(db: Session) -> str:
         db.add(vl)
     db.commit()
     ensure_recitations(db)
+    ensure_reading(db)
     counts = {m.__tablename__: db.query(m).count() for m in (Grade, Subject, Lesson, Question, EducationalGame,
                                                              VirtualLab, EducationalBook, Avatar)}
     return f"Seeded: {counts}"

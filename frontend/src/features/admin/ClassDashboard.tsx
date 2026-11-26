@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { DataView } from '../../components/ui/States';
 import { useApi } from '../../hooks/useApi';
 import { useI18n } from '../../i18n/I18nContext';
-import { teacherApi, type Worksheet } from '../../services/support';
+import { careApi, teacherApi, type SafeguardAlert, type Worksheet } from '../../services/support';
 import { MOODS } from '../student/support/Wellbeing';
 
 function cellColor(m: number | null) {
@@ -43,6 +43,8 @@ export default function ClassDashboard() {
           {['arabic', 'math', 'english', 'science', 'islamic', 'national', 'social'].map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
       </div>
+
+      <SafeguardPanel />
 
       <DataView state={wellbeing}>
         {(w) => (
@@ -159,5 +161,42 @@ function WorksheetView({ sheet, onClose }: { sheet: Worksheet; onClose: () => vo
         </ol>
       </article>
     </div>
+  );
+}
+
+
+const CATEGORY: Record<SafeguardAlert['category'], [string, string]> = {
+  self_harm: ['كلام عن إيذاء النفس', 'Talk of self-harm'],
+  abuse: ['ذكر تعرّض لأذى', 'Mentions being hurt'],
+  danger: ['شعور بالخطر', 'Feels in danger'],
+};
+
+/** Safeguarding: worrying messages a child wrote to the mentor. A caring adult should follow up today. */
+function SafeguardPanel() {
+  const { lang } = useI18n();
+  const tx = (ar: string, en: string) => (lang === 'ar' ? ar : en);
+  const alerts = useApi(() => careApi.alerts(), []);
+  const [notes, setNotes] = useState<Record<number, string>>({});
+  if (!Array.isArray(alerts.data) || alerts.data.length === 0) return null;
+  return (
+    <section className="card border-2 !border-red-400/60 p-5" role="alert">
+      <h2 className="font-black text-red-300">🛟 {tx('تنبيهات حماية — تحتاج متابعة اليوم', 'Safeguarding alerts - follow up today')}</h2>
+      <p className="mt-1 text-xs text-cream/60">{tx('الطفل تلقّى ردًّا لطيفًا يطمئنه بأن معلّمه سيعرف. تواصل معه بهدوء وفي مكان خاص، وأشرك المرشد التربوي وفق إجراءات الحماية في مدرستك. هذا ليس تشخيصًا.', 'The child was told kindly that their teacher will know. Talk to them calmly and privately, and involve the school counsellor following your child-protection procedure. This is not a diagnosis.')}</p>
+      <ul className="mt-3 space-y-3">
+        {alerts.data.map((a) => (
+          <li key={a.id} className="rounded-xl bg-red-400/10 p-3">
+            <p className="font-bold">{a.student} · <span className="text-red-200">{tx(...CATEGORY[a.category])}</span> · <span className="text-xs text-cream/60">{new Date(a.created_at).toLocaleString(lang === 'ar' ? 'ar' : 'en')}</span></p>
+            <p className="mt-1 text-sm" dir="auto">«{a.excerpt}»</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <input className="input !w-auto flex-1" placeholder={tx('ملاحظة المتابعة (اختياري)', 'Follow-up note (optional)')} value={notes[a.id] ?? ''}
+                onChange={(e) => setNotes({ ...notes, [a.id]: e.target.value })} aria-label={tx('ملاحظة', 'Note')} />
+              <button className="btn btn-primary !py-1.5 text-sm" onClick={async () => { await careApi.resolveAlert(a.id, notes[a.id] ?? ''); alerts.reload(); }}>
+                ✓ {tx('تمت المتابعة', 'Followed up')}
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
