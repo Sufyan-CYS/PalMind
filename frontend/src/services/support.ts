@@ -29,7 +29,7 @@ export interface ClassOverview {
   grade: { number: number; name_ar: string; name_en: string };
   skills: ClassSkill[];
   students: { user_id: number; name: string; cells: (number | null)[]; placement: Record<string, number> }[];
-  remediation_groups: { skill: ClassSkill; students: { user_id: number; name: string; mastery: number }[] }[];
+  remediation_groups: { skill: ClassSkill; students: { user_id: number; name: string; mastery: number }[]; buddies?: { user_id: number; name: string; mastery: number }[] }[];
 }
 export interface Worksheet {
   skill: { id: number; name_ar: string; name_en: string; subject_ar: string; subject_en: string };
@@ -134,4 +134,31 @@ export const careApi = {
     upload<FluencyResult>(`/api/reading/${id}/attempt`, { duration_ms: String(Math.round(durationMs)), audio: new File([audio], 'reading.webm', { type: audio.type || 'audio/webm' }) }),
   alerts: () => apiGet<SafeguardAlert[]>('/api/admin/safeguarding', { cache: false }),
   resolveAlert: (id: number, note: string) => apiSend<{ ok: boolean }>(`/api/admin/safeguarding/${id}/resolve`, 'POST', { note }),
+};
+
+// ---------------------------------------------------------------- teacher reports
+export interface ImpactRow {
+  user_id: number; name: string; lessons_completed: number; quizzes: number; quiz_start: number | null; quiz_now: number | null;
+  wcpm_start: number | null; wcpm_now: number | null; placement: Record<string, { start: number; now: number | null }>;
+}
+export interface Impact {
+  grade: { number: number; name_ar: string; name_en: string };
+  summary: { students: number; active: number; lessons_completed: number; quiz_start_avg: number | null; quiz_now_avg: number | null;
+    quiz_improved: number; quiz_compared: number; wcpm_start_avg: number | null; wcpm_now_avg: number | null; wcpm_compared: number };
+  students: ImpactRow[];
+}
+export interface WeeklyPlan {
+  grade: { number: number; name_ar: string };
+  plans: { skill: ClassSkill; students: { user_id: number; name: string; mastery: number }[]; buddies: { user_id: number; name: string; mastery: number }[];
+    days: { day: number; title: string; detail: string; lesson_id: number | null }[] }[];
+}
+export interface LessonPlan { objective: string; warmup: string; steps: string[]; pairs_activity: string; check: string; support: string; closing: string; source: 'ai' | 'template' }
+export interface HomeCards { grade: { number: number; name_ar: string }; note: string; cards: { user_id: number; name: string; skills: { name_ar: string; subject_ar: string; activity: string }[] }[] }
+
+export const reportsApi = {
+  impact: (g: number) => apiGet<Impact>(`/api/admin/class/${g}/impact`, { cache: false }),
+  weekly: (g: number) => apiGet<WeeklyPlan>(`/api/admin/class/${g}/weekly-plan`, { cache: false }),
+  homeCards: (g: number) => apiGet<HomeCards>(`/api/admin/class/${g}/home-cards`, { cache: false }),
+  lessonPlan: (g: number, skill_id: number) => apiSend<LessonPlan>(`/api/admin/class/${g}/lesson-plan`, 'POST', { skill_id }),
+  peerTutor: (userId: number) => apiSend<{ awarded: boolean }>(`/api/admin/class/students/${userId}/peer-tutor`, 'POST'),
 };

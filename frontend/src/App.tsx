@@ -30,6 +30,9 @@ const ReadingPage = lazy(() => import('./features/student/support/CarePages').th
 const ClassDashboard = lazy(() => import('./features/admin/ClassDashboard'));
 const AdminTools = lazy(() => import('./features/admin/AdminTools'));
 const CareGuide = lazy(() => import('./features/admin/CareGuide'));
+const ImpactReport = lazy(() => import('./features/admin/ClassReports').then((m) => ({ default: m.ImpactReport })));
+const WeeklyPlanReport = lazy(() => import('./features/admin/ClassReports').then((m) => ({ default: m.WeeklyPlanReport })));
+const HomeCardsReport = lazy(() => import('./features/admin/ClassReports').then((m) => ({ default: m.HomeCardsReport })));
 const AdminDashboard = lazy(() => import('./features/admin/AdminDashboard'));
 const AdminStudents = lazy(() => import('./features/admin/AdminStudents'));
 const AdminContent = lazy(() => import('./features/admin/AdminContent'));
@@ -91,6 +94,9 @@ export default function App() {
           <Route index element={<AdminDashboard />} />
           <Route path="students" element={<AdminStudents />} />
           <Route path="class" element={<ClassDashboard />} />
+          <Route path="class/impact" element={<ImpactReport />} />
+          <Route path="class/plan" element={<WeeklyPlanReport />} />
+          <Route path="class/home" element={<HomeCardsReport />} />
           <Route path="tools" element={<AdminTools />} />
           <Route path="guide" element={<CareGuide />} />
           <Route path="content" element={<AdminContent />} />

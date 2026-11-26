@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { DataView } from '../../components/ui/States';
 import { useApi } from '../../hooks/useApi';
 import { useI18n } from '../../i18n/I18nContext';
-import { careApi, teacherApi, type SafeguardAlert, type Worksheet } from '../../services/support';
+import { Link } from 'react-router-dom';
+import { careApi, reportsApi, teacherApi, type SafeguardAlert, type Worksheet } from '../../services/support';
+import { LessonPlanView } from './ClassReports';
 import { MOODS } from '../student/support/Wellbeing';
 
 function cellColor(m: number | null) {
@@ -23,6 +25,8 @@ export default function ClassDashboard() {
   const overview = useApi(() => teacherApi.classOverview(grade, subject || undefined), [grade, subject]);
   const wellbeing = useApi(() => teacherApi.wellbeing(), []);
   const [sheet, setSheet] = useState<Worksheet | null>(null);
+  const [planFor, setPlanFor] = useState<{ id: number; name: string } | null>(null);
+  const [thanked, setThanked] = useState<Record<number, boolean>>({});
 
   const openSheet = async (skillId: number) => {
     const r = await teacherApi.worksheet(grade, skillId);
@@ -30,6 +34,7 @@ export default function ClassDashboard() {
   };
 
   if (sheet) return <WorksheetView sheet={sheet} onClose={() => setSheet(null)} />;
+  if (planFor) return <LessonPlanView grade={grade} skillId={planFor.id} skillName={planFor.name} onClose={() => setPlanFor(null)} />;
 
   return (
     <div className="space-y-6">
@@ -42,6 +47,11 @@ export default function ClassDashboard() {
           <option value="">{tx('كل المواد', 'All subjects')}</option>
           {['arabic', 'math', 'english', 'science', 'islamic', 'national', 'social'].map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
+        <div className="flex flex-wrap gap-2">
+          <Link className="btn btn-ghost !py-1.5 text-sm" to={`/admin/class/impact?grade=${grade}`}>📈 {tx('تقرير الأثر', 'Impact')}</Link>
+          <Link className="btn btn-ghost !py-1.5 text-sm" to={`/admin/class/plan?grade=${grade}`}>🗓️ {tx('خطة الأسبوع', 'Weekly plan')}</Link>
+          <Link className="btn btn-ghost !py-1.5 text-sm" to={`/admin/class/home?grade=${grade}`}>🏠 {tx('بطاقات البيت', 'Home cards')}</Link>
+        </div>
       </div>
 
       <SafeguardPanel />
@@ -117,7 +127,21 @@ export default function ClassDashboard() {
                       <p className="text-xs text-teal-glow">{tx(g.skill.subject_ar, g.skill.subject_en)}</p>
                       <p className="font-bold">{tx(g.skill.name_ar, g.skill.name_en)}</p>
                       <p className="mt-1 text-sm text-cream/80">{g.students.map((s) => `${s.name} (${Math.round(s.mastery * 100)}%)`).join('، ')}</p>
-                      <button className="btn btn-ghost mt-2 !py-1.5 text-xs" onClick={() => void openSheet(g.skill.id)}>🖨️ {tx('ورقة عمل', 'Worksheet')}</button>
+                      {g.buddies && g.buddies.length > 0 && (
+                        <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                          <span className="text-teal-glow">🤝 {tx('أصدقاء معلّمون:', 'Peer buddies:')}</span>
+                          {g.buddies.map((b) => (
+                            <button key={b.user_id} className="chip hover:!bg-orange/30" disabled={thanked[b.user_id]}
+                              onClick={async () => { await reportsApi.peerTutor(b.user_id); setThanked({ ...thanked, [b.user_id]: true }); }}>
+                              {b.name} {thanked[b.user_id] ? '✓' : `· ${tx('وسام معلّم صغير', 'little-teacher badge')}`}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <button className="btn btn-ghost !py-1.5 text-xs" onClick={() => void openSheet(g.skill.id)}>🖨️ {tx('ورقة عمل', 'Worksheet')}</button>
+                        <button className="btn btn-ghost !py-1.5 text-xs" onClick={() => setPlanFor({ id: g.skill.id, name: g.skill.name_ar })}>📋 {tx('خطة حصة (ذكاء محلي)', 'Lesson plan (AI)')}</button>
+                      </div>
                     </div>
                   ))}
                 </div>
