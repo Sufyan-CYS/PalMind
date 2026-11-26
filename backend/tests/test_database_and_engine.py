@@ -185,3 +185,14 @@ def test_popup_book_lab_is_seeded_and_idempotent():
         lab = db.query(VirtualLab).filter_by(code="popup_book").one()
         assert lab.lab_type == "book3d" and lab.experiments[0].config["url"] == "/books/science-popup/index.html"
         assert ensure_labs(db) == 0
+
+
+def test_constellation_game_in_every_grade_and_idempotent():
+    from app.database.seed import ensure_star_games
+    from app.models import EducationalGame
+    with SessionLocal() as db:
+        assert ensure_star_games(db) == 0  # already added by the seed
+        for grade in db.query(Grade).all():
+            math = next(s for s in grade.subjects if s.code == "math")
+            stars = db.query(EducationalGame).filter_by(subject_id=math.id, game_type="constellation").all()
+            assert len(stars) == 1 and stars[0].building_slot is None, grade.number
