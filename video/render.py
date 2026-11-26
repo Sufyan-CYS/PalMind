@@ -17,6 +17,7 @@ import tempfile
 import time
 import urllib.request
 import wave
+from fractions import Fraction
 from pathlib import Path
 
 import av
@@ -232,7 +233,7 @@ def main() -> None:
             return
         total = tl["total"]
         frames = math.ceil(total * FPS)
-        container = av.open(args.out, "w")
+        container = av.open(args.out, "w", options={"movflags": "faststart"})  # plays while it downloads
         vs = container.add_stream("libx264", rate=FPS)
         oh = args.height
         ow = round(W * oh / H / 2) * 2
@@ -249,13 +250,14 @@ def main() -> None:
             with av.open(io.BytesIO(jpg), format="mjpeg") as img:
                 frame = next(img.decode(video=0)).reformat(ow, oh, "yuv420p")
             frame.pts = i
+            frame.time_base = Fraction(1, FPS)  # the decoded JPEG carries its own time base; frame i is at i/FPS s
             for pkt in vs.encode(frame):
                 container.mux(pkt)
             # keep audio interleaved with the video
             while apos < min(stereo.shape[1], int((i + 1) / FPS * SR)):
                 block = np.ascontiguousarray(stereo[:, apos: apos + chunk])
                 af = av.AudioFrame.from_ndarray(block, format="fltp", layout="stereo")
-                af.sample_rate, af.pts = SR, apos
+                af.sample_rate, af.pts, af.time_base = SR, apos, Fraction(1, SR)
                 for pkt in aus.encode(af):
                     container.mux(pkt)
                 apos += block.shape[1]
