@@ -96,7 +96,7 @@ python scripts\integration_check.py
 * **Windows desktop app:** `powershell -File scripts\build-desktop.ps1` (needs `pip install pyinstaller==6.22.3 pillow`
   and Inno Setup 7) builds `installer\Output\PalMind-Setup.exe` (~690 MB): a per-user install (no admin rights) with
   desktop and Start-menu shortcuts. PalMind opens in its own window (Edge app mode); closing it stops the server.
-  It serves this computer only (`127.0.0.1`); use the portable server above for tablets and phones on the LAN.
+  It serves this computer only (`127.0.0.1`, port 8710 so it never mixes with a server on 8000); use the portable server above for tablets and phones on the LAN.
   * Inside: offline speech recognition (Whisper small), the Piper voices and Saad's stored lines (played with no
     narrator server, `PALMIND_STORED_VOICE=Saad`). Not inside: Ollama + Qwen2.5/Gemma (install Ollama for the smart
     mentor; the app starts it if installed) and Whisper large-v3-turbo.
