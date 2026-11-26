@@ -44,6 +44,9 @@ class VoiceUnavailable(RuntimeError):
 
 
 def _installed(module: str) -> bool:
+    # the desktop app switches off a voice library that failed its start-up check
+    if module in os.getenv("PALMIND_DISABLE_MODULES", "").split(","):
+        return False
     try:
         __import__(module)
     except ImportError:

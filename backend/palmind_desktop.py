@@ -1,0 +1,233 @@
+"""PalMind desktop app (Windows).
+
+Double-click PalMind.exe:
+  1. prepares the database and starter content next to the app (like the portable server),
+  2. starts the local server quietly (no console window), on this computer only,
+  3. opens PalMind in its own app window (Microsoft Edge app mode, built into Windows),
+  4. closing the window shuts PalMind down.
+
+A first run opens the setup page to create the teacher/admin account. If PalMind is already
+running, double-clicking again just opens another window.
+
+Options: --port 8000 (default; another free port is used if it is busy)
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import socket
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+import webbrowser
+from pathlib import Path
+
+APP_URL_TIMEOUT = 90  # seconds to wait for the server on a slow school computer
+
+
+def _base_dir() -> Path:
+    if os.getenv("PALMIND_ROOT"):
+        return Path(os.environ["PALMIND_ROOT"]).resolve()
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return Path(__file__).resolve().parents[1]
+
+
+def _log_to_file(base: Path) -> None:
+    """A windowed app has no console: keep a small log next to the data for troubleshooting."""
+    logs = base / "data" / "logs"
+    logs.mkdir(parents=True, exist_ok=True)
+    path = logs / "desktop.log"
+    if path.exists() and path.stat().st_size > 2_000_000:
+        path.replace(logs / "desktop.old.log")
+    stream = open(path, "a", encoding="utf-8", buffering=1)  # noqa: SIM115 - lives as long as the app
+    sys.stdout = sys.stderr = stream
+    import faulthandler
+    faulthandler.enable(file=stream)  # a crash inside a native library still leaves a trace in the log
+    print(f"\n=== PalMind desktop started {time.strftime('%Y-%m-%d %H:%M:%S')} ===")
+
+
+def _get_json(url: str, timeout: float = 1.5) -> dict | None:
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as r:  # noqa: S310 - our own local server
+            return json.loads(r.read())
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _palmind_running(port: int) -> bool:
+    h = _get_json(f"http://127.0.0.1:{port}/api/health")
+    return bool(h and h.get("app") == "PalMind")
+
+
+def _port_free(port: int) -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        return s.connect_ex(("127.0.0.1", port)) != 0
+
+
+def _free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def _start_ollama() -> None:
+    """Start the local language model service if it is installed but not running (mentor, lesson plans)."""
+    if _get_json("http://127.0.0.1:11434/api/version"):
+        return
+    exe = shutil.which("ollama") or str(Path(os.getenv("LOCALAPPDATA", "")) / "Programs" / "Ollama" / "ollama.exe")
+    if not Path(exe).exists():
+        print("  Ollama is not installed: the mentor uses its built-in answers")
+        return
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    subprocess.Popen([exe, "serve"], creationflags=flags, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # noqa: S603
+    print("  started Ollama")
+
+
+VOICE_MODULES = ("faster_whisper", "piper")
+
+
+def _selftest(module: str) -> None:
+    """Child process: import one native library and report (a crash here cannot take the app down)."""
+    try:
+        for m in (VOICE_MODULES if module == "both" else (module,)):
+            __import__(m)
+        print(f"  voice: {module} ok")
+    except Exception as e:  # noqa: BLE001
+        import traceback
+        print(f"  voice: {module} unavailable -> {type(e).__name__}: {e}")
+        print("".join(traceback.format_exception(e)[-6:]))
+        sys.exit(2)
+
+
+def _check_voice() -> None:
+    """Load each offline voice library once in a separate process; switch off any that fails or crashes."""
+    cmd = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, str(Path(__file__).resolve())]
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    def passes(name: str) -> bool:
+        try:
+            return subprocess.run([*cmd, "--selftest", name], timeout=120, creationflags=flags).returncode == 0  # noqa: S603
+        except subprocess.TimeoutExpired:
+            return False
+
+    off = [m for m in VOICE_MODULES if not passes(m)]
+    if not off and not passes("both"):
+        off = ["piper"]  # they clash in one process: keep speech recognition, fall back to stored/browser voice
+    for m in off:
+        print(f"  voice: {m} switched off for this run (see the lines above)")
+    if off:
+        os.environ["PALMIND_DISABLE_MODULES"] = ",".join(off)
+
+
+def _browser() -> str | None:
+    roots = [os.getenv("ProgramFiles(x86)"), os.getenv("ProgramFiles"), os.getenv("LOCALAPPDATA")]
+    names = [("Microsoft", "Edge", "Application", "msedge.exe"), ("Google", "Chrome", "Application", "chrome.exe")]
+    for parts in names:
+        for root in roots:
+            if root and (p := Path(root, *parts)).exists():
+                return str(p)
+    return shutil.which("msedge") or shutil.which("chrome")
+
+
+def open_window(url: str, base: Path) -> subprocess.Popen | None:
+    """Open PalMind as an app window with its own profile (so closing it can stop the server)."""
+    exe = _browser()
+    if not exe:
+        webbrowser.open(url)
+        return None
+    profile = base / "data" / "window"
+    profile.mkdir(parents=True, exist_ok=True)
+    args = [exe, f"--app={url}", f"--user-data-dir={profile}", "--no-first-run", "--no-default-browser-check",
+            "--window-size=1280,860", "--disable-features=Translate", "--lang=ar"]
+    return subprocess.Popen(args)  # noqa: S603
+
+
+def _wait_closed(proc: subprocess.Popen | None, profile: Path) -> None:
+    """Wait until the app window is gone (Edge may hand the window to a child process)."""
+    if proc is None:
+        # no app browser: keep serving until the computer logs off
+        threading.Event().wait()
+    proc.wait()
+    lock = profile / "lockfile"
+    # Edge keeps the profile locked while any window of this profile is open
+    while lock.exists():
+        try:
+            lock.unlink()
+            break
+        except OSError:
+            time.sleep(1.5)
+
+
+def _message(text: str) -> None:
+    try:
+        import ctypes
+        ctypes.windll.user32.MessageBoxW(0, text, "PalMind", 0x40)
+    except Exception:  # noqa: BLE001
+        print(text)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="PalMind desktop app")
+    parser.add_argument("--port", type=int, default=int(os.getenv("PALMIND_PORT", "8000")))
+    parser.add_argument("--console", action="store_true", help="log to the console instead of a file")
+    parser.add_argument("--selftest", choices=(*VOICE_MODULES, "both"), help=argparse.SUPPRESS)
+    args = parser.parse_args()
+
+    base = _base_dir()
+    os.environ.setdefault("PALMIND_ROOT", str(base))
+    if getattr(sys, "frozen", False):
+        os.environ.setdefault("PALMIND_AI_WARMUP", "1")
+        os.environ.setdefault("PALMIND_STORED_VOICE", "Saad")  # replay Saad's stored lines offline
+        if not args.console:
+            _log_to_file(base)
+    if args.selftest:
+        _selftest(args.selftest)
+        return
+
+    # already running (second double-click): just open another window
+    if _palmind_running(args.port):
+        open_window(f"http://localhost:{args.port}/", base)
+        return
+
+    port = args.port if _port_free(args.port) else _free_port()
+    (base / "data" / "database").mkdir(parents=True, exist_ok=True)
+
+    import palmind_server  # reuse the portable server's database preparation
+
+    try:
+        palmind_server.prepare_database()
+    except Exception as e:  # noqa: BLE001
+        _message(f"PalMind could not prepare its database:\n{e}\n\nSee data\\logs\\desktop.log")
+        raise
+    threading.Thread(target=_start_ollama, daemon=True).start()
+    _check_voice()
+
+    import uvicorn
+
+    from app.main import app
+
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
+    threading.Thread(target=server.run, daemon=True).start()
+    deadline = time.time() + APP_URL_TIMEOUT
+    while not _palmind_running(port):
+        if time.time() > deadline:
+            _message("PalMind did not start in time. See data\\logs\\desktop.log")
+            sys.exit(1)
+        time.sleep(0.3)
+
+    status = _get_json(f"http://127.0.0.1:{port}/api/setup/status") or {}
+    start = "/setup" if status.get("needs_admin") else "/"
+    print(f"  serving on http://localhost:{port}{start}")
+    win = open_window(f"http://localhost:{port}{start}", base)
+    _wait_closed(win, base / "data" / "window")
+    print("  window closed - stopping")
+    server.should_exit = True
+    time.sleep(1.5)
+
+
+if __name__ == "__main__":
+    main()

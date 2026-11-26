@@ -1,10 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { LanguageToggle } from '../components/ui/Controls';
 import { Logo } from '../components/ui/Logo';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import { ApiError } from '../services/api';
+import { setupApi } from '../services/endpoints';
 
 export default function AdminLoginPage() {
   const { t } = useI18n();
@@ -14,6 +15,11 @@ export default function AdminLoginPage() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // a brand-new install has no admin yet: send the teacher to the first-run setup
+  useEffect(() => {
+    setupApi.status().then(({ data }) => { if (data.needs_admin) navigate('/setup', { replace: true }); }).catch(() => undefined);
+  }, [navigate]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
