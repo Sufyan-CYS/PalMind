@@ -63,7 +63,31 @@ def _tokens(text: str) -> set[str]:
         out.add(w)
         if w.startswith("ال") and len(w) > 3:  # strip Arabic definite article
             out.add(w[2:])
+        sk = _skeleton(w)
+        if sk:
+            out.add("~" + sk)
     return out
+
+
+_PREFIXES = ("وال", "بال", "فال", "كال", "لل", "ال")
+_SUFFIXES = ("ات", "ون", "ين", "ان", "ها", "هم")
+
+
+def _skeleton(word: str) -> str | None:
+    """A light Arabic matching key so singular and (broken) plural forms meet:
+    الكسر / كسور / الكسور -> كسر, كتاب / الكتب -> كتب. Only for Arabic words of 3+ letters."""
+    if not re.fullmatch(r"[ء-ي]+", word):
+        return None
+    for p in _PREFIXES:
+        if word.startswith(p) and len(word) - len(p) >= 3:
+            word = word[len(p):]
+            break
+    for s in _SUFFIXES:
+        if word.endswith(s) and len(word) - len(s) >= 3:
+            word = word[: -len(s)]
+            break
+    sk = word[0] + re.sub("[اويىه]", "", word[1:])  # drop long vowels / final ta marbuta (normalised to ه)
+    return sk if len(sk) >= 3 else None
 
 
 def _search_lessons(db: Session, profile: StudentProfile, query: str) -> list[tuple[Lesson, str]]:
