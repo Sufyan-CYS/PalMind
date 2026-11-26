@@ -28,18 +28,18 @@ def ai_status():
             "tts": v["tts_available"], "tts_voices": v["tts_voices"]}
 
 
-@router.get("/voice/speak", summary="Read text aloud with the local Piper voice (WAV)",
-            responses={200: {"content": {"audio/wav": {}}}})
+@router.get("/voice/speak", summary="Read text aloud (online Palestinian narrator if configured, else local Piper)",
+            responses={200: {"content": {"audio/mpeg": {}, "audio/wav": {}}}})
 async def speak(text: str = Query(..., min_length=1, max_length=MAX_TTS_CHARS),
                 lang: str | None = Query(None, pattern="^(ar|en)$")):
     # Public on purpose: the login screen reads buttons aloud before anyone is signed in.
     try:
-        audio = await run_in_threadpool(voice_service.synthesize, text, lang)
+        audio, media_type = await run_in_threadpool(voice_service.synthesize_any, text, lang)
     except voice_service.VoiceUnavailable as e:
         raise HTTPException(503, str(e))
     except ValueError:
         raise HTTPException(422, "Nothing to say")
-    return Response(audio, media_type="audio/wav", headers={"Cache-Control": "public, max-age=86400"})
+    return Response(audio, media_type=media_type, headers={"Cache-Control": "public, max-age=86400"})
 
 
 @router.post("/voice/transcribe", summary="Turn a short recording into text (offline Whisper model)")

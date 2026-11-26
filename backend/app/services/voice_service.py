@@ -110,8 +110,13 @@ def download_model(size: str = "small") -> Path:
 
 # ---------------------------------------------------------------- text-to-speech
 def tts_status() -> dict:
+    from app.services import cloud_voice
+
     voices = [lang for lang, name in PIPER_VOICES.items() if (PIPER_DIR / f"{name}.onnx").exists()]
-    return {"available": _installed("piper") and bool(voices), "voices": voices}
+    local = _installed("piper") and bool(voices)
+    if cloud_voice.configured():
+        return {"available": True, "voices": ["ar", "en"], "engine": "elevenlabs" + ("+piper" if local else "")}
+    return {"available": local, "voices": voices if local else [], "engine": "piper" if local else "none"}
 
 
 def _espeak_data_dir() -> Path:
@@ -214,8 +219,7 @@ def synthesize(text: str, lang: str | None = None) -> bytes:
     text = prepare_speech_text(text, lang)
     if not text:
         raise ValueError("empty text")
-    st = tts_status()
-    if not st["available"] or lang not in st["voices"]:
+    if not (_installed("piper") and (PIPER_DIR / f"{PIPER_VOICES[lang]}.onnx").exists()):
         raise VoiceUnavailable(f"No local voice installed for '{lang}'")
     key = hashlib.sha1(f"{TTS_VERSION}|{PIPER_VOICES[lang]}|{text}".encode("utf-8")).hexdigest()
     cached = TTS_CACHE_DIR / f"{key}.wav"
@@ -226,6 +230,23 @@ def synthesize(text: str, lang: str | None = None) -> bytes:
     cached.write_bytes(data)
     _trim_cache()
     return data
+
+
+def synthesize_any(text: str, lang: str | None = None) -> tuple[bytes, str]:
+    """Best voice available: the online Palestinian narrator (ElevenLabs, stored for offline use),
+    else the local Piper voice. Returns (audio bytes, media type)."""
+    from app.services import cloud_voice
+
+    lang = lang if lang in PIPER_VOICES else detect_lang(text)
+    spoken = prepare_speech_text(text, lang)
+    if not spoken:
+        raise ValueError("empty text")
+    if cloud_voice.configured() or cloud_voice.stored(spoken, lang):
+        try:
+            return cloud_voice.speak(spoken, lang), "audio/mpeg"
+        except cloud_voice.CloudVoiceError:
+            pass  # offline / quota: the local voice takes over
+    return synthesize(text, lang), "audio/wav"
 
 
 def _trim_cache() -> None:

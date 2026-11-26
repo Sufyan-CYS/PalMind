@@ -5,6 +5,9 @@
     python -m app.cli create-demo-student  # optional demo student (seed data, clearly labelled)
     python -m app.cli download-voice-model # one-time download of the offline speech-to-text model
     python -m app.cli download-tts-voices  # one-time download of the Arabic/English Piper voices
+    python -m app.cli voice-list           # ElevenLabs voices in your account (online narrator)
+    python -m app.cli voice-sample ID ...  # the same sentences in several voices, to choose one
+    python -m app.cli voice-bake           # store the narrator audio of all fixed lines for offline use
 """
 from __future__ import annotations
 
@@ -55,6 +58,85 @@ def download_tts_voices() -> None:
     print(f"Voices ready in {PIPER_DIR}")
 
 
+SAMPLE_LINES = [
+    "يا هلا ومرحبا فيك بمدينة بال مايند! اشتقنالك، منيح إنك رجعت.",
+    "ولا يهمّك يا بطل، الغلط جزء من التعلّم. يلّا نجرّب كمان مرّة على مهل.",
+    "خُد نفس عميق من أنفك… وهلّق انفخ الشمعة بشويش. إنت قوي.",
+]
+
+
+def voice_list() -> None:
+    from app.services import cloud_voice
+    from app.core.config import ELEVENLABS_API_KEY
+    if not ELEVENLABS_API_KEY:
+        sys.exit("Put PALMIND_ELEVENLABS_API_KEY in the .env file first (see .env.example).")
+    for v in cloud_voice.list_voices():
+        labels = ", ".join(f"{k}={x}" for k, x in v["labels"].items())
+        print(f"{v['voice_id']}  {v['name']}  [{v['category']}]  {labels}")
+
+
+def voice_samples(voice_ids: list[str]) -> None:
+    from app.core.config import CACHE_DIR
+    from app.services import cloud_voice
+    out = CACHE_DIR / "voice-samples"
+    out.mkdir(parents=True, exist_ok=True)
+    for vid in voice_ids:
+        for i, line in enumerate(SAMPLE_LINES, 1):
+            path = out / f"{vid}_{i}.mp3"
+            path.write_bytes(cloud_voice.sample(vid, line))
+            print("saved", path)
+    print("Listen to the samples, then set PALMIND_ELEVENLABS_VOICE_ID in .env to the best one.")
+
+
+def fixed_lines() -> list[str]:
+    """Lines that never change: guide/support lines, mood replies and lesson cartoon narration.
+    Islamic-education lessons are skipped on purpose (Quranic text is never voiced synthetically)."""
+    import re
+    from app.core.config import ROOT_DIR
+    from app.models import EducationalVideo, Lesson, Subject
+    lines: list[str] = []
+    for rel in ("frontend/src/components/guide/voiceLines.ts", "frontend/src/features/student/support/Wellbeing.tsx"):
+        src = (ROOT_DIR / rel)
+        if src.exists():
+            lines += [m for m in re.findall(r"'([^'\n]*[\u0600-\u06FF][^'\n]*)'", src.read_text(encoding="utf-8"))]
+    with SessionLocal() as db:
+        rows = db.execute(select(EducationalVideo, Subject.code).join(Lesson, Lesson.id == EducationalVideo.lesson_id)
+                          .join(Subject, Subject.id == Lesson.subject_id)).all()
+        for video, code in rows:
+            if code == "islamic":
+                continue
+            for sc in video.scenes or []:
+                t = sc.get("say_ar") or sc.get("text_ar")
+                if t:
+                    lines.append(t)
+    seen, out = set(), []
+    for t in lines:
+        if t not in seen:
+            seen.add(t)
+            out.append(t)
+    return out
+
+
+def voice_bake() -> None:
+    from app.services import cloud_voice, voice_service
+    if not cloud_voice.configured():
+        sys.exit("Set PALMIND_ELEVENLABS_API_KEY and PALMIND_ELEVENLABS_VOICE_ID in .env first.")
+    lines = fixed_lines()
+    done = 0
+    for i, line in enumerate(lines, 1):
+        spoken = voice_service.prepare_speech_text(line, "ar")
+        if cloud_voice.stored(spoken, "ar"):
+            continue
+        try:
+            cloud_voice.speak(spoken, "ar")
+            done += 1
+        except cloud_voice.CloudVoiceError as e:
+            sys.exit(f"Stopped at line {i}/{len(lines)}: {e}")
+        if i % 20 == 0:
+            print(f"{i}/{len(lines)}")
+    print(f"{done} new lines stored ({len(lines)} fixed lines in total) in {cloud_voice.STORE_DIR}")
+
+
 def main() -> None:
     # Windows consoles default to cp1252; make Arabic text and emoji printable.
     if hasattr(sys.stdout, "reconfigure"):
@@ -70,6 +152,10 @@ def main() -> None:
     v = sub.add_parser("download-voice-model", help="one-time download of the offline speech model")
     v.add_argument("--size", default="small", choices=["tiny", "base", "small"])
     sub.add_parser("download-tts-voices", help="one-time download of the Arabic + English Piper voices")
+    sub.add_parser("voice-list", help="list the ElevenLabs voices in your account")
+    vs = sub.add_parser("voice-sample", help="speak test sentences with one or more ElevenLabs voices")
+    vs.add_argument("voice_ids", nargs="+")
+    sub.add_parser("voice-bake", help="store the narrator audio of all fixed lines (works offline afterwards)")
     args = parser.parse_args()
 
     if args.cmd == "seed":
@@ -82,6 +168,12 @@ def main() -> None:
         print(f"Voice model ready in {download_model(args.size)}")
     elif args.cmd == "download-tts-voices":
         download_tts_voices()
+    elif args.cmd == "voice-list":
+        voice_list()
+    elif args.cmd == "voice-sample":
+        voice_samples(args.voice_ids)
+    elif args.cmd == "voice-bake":
+        voice_bake()
     elif args.cmd == "create-demo-student":
         with SessionLocal() as db:
             print(seed_demo_student(db))

@@ -24,6 +24,28 @@ GAP = 0.9
 SCENE_TAIL = 1.2
 END_CARD = 6.0
 
+def to_wav(mp3: bytes) -> bytes:
+    """Decode the online narrator's MP3 to 16-bit mono WAV (the renderer mixes WAV)."""
+    import av
+
+    pcm = bytearray()
+    with av.open(io.BytesIO(mp3)) as c:
+        rate = c.streams.audio[0].rate
+        rs = av.AudioResampler(format="s16", layout="mono", rate=rate)
+        for f in c.decode(audio=0):
+            for o in rs.resample(f):
+                pcm += bytes(o.planes[0])[: o.samples * 2]
+        for o in rs.resample(None):
+            pcm += bytes(o.planes[0])[: o.samples * 2]
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(bytes(pcm))
+    return buf.getvalue()
+
+
 script = json.loads((HERE / "narration.json").read_text(encoding="utf-8"))
 t = 0.0
 scenes: dict[int, dict] = {}
@@ -37,7 +59,8 @@ for line in script["lines"]:
             t = prev["end"]
         scenes[sc] = {"start": round(t, 2)}
         t += LEAD_IN[sc]
-    wav = voice_service.synthesize(line["text"], "ar")
+    audio, media = voice_service.synthesize_any(line["text"], "ar")  # online narrator if configured, else Piper
+    wav = audio if media == "audio/wav" else to_wav(audio)
     (OUT / f"voice_{line['id']}.wav").write_bytes(wav)
     with wave.open(io.BytesIO(wav)) as w:
         dur = w.getnframes() / w.getframerate()
