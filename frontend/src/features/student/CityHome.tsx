@@ -128,7 +128,11 @@ export default function CityHome() {
           </Link>
         )}
         {!focus && (
-          <Link to="/app/calm" className="btn btn-ghost fade-up !py-1.5 text-xs">🌬️ {lang === 'ar' ? 'ركن الهدوء' : 'Calm corner'}</Link>
+          <div className="fade-up flex flex-wrap gap-2">
+            <Link to="/app/calm" className="btn btn-ghost !py-1.5 text-xs">🕊️ {lang === 'ar' ? 'ركن الأمان' : 'Safe corner'}</Link>
+            <Link to="/app/journal" className="btn btn-ghost !py-1.5 text-xs">📔 {lang === 'ar' ? 'دفتري' : 'Journal'}</Link>
+            <Link to="/app/reading" className="btn btn-ghost !py-1.5 text-xs">📖 {lang === 'ar' ? 'اقرأ بصوتك' : 'Read aloud'}</Link>
+          </div>
         )}
         {focus && (
           <button className="btn btn-ghost fade-up !py-1.5 text-xs" onClick={() => { setFocus(null); setPanelOpen(false); }}>

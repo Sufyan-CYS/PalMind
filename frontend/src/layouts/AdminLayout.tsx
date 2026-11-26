@@ -11,6 +11,7 @@ const NAV: { to: string; key: keyof Messages; icon: string; end?: boolean }[] = 
   { to: '/admin/class', key: 'classView', icon: '🗺️' },
   { to: '/admin/content', key: 'contentMgmt', icon: '📚' },
   { to: '/admin/tools', key: 'toolsMgmt', icon: '🧰' },
+  { to: '/admin/guide', key: 'careGuide', icon: '💛' },
   { to: '/admin/logs', key: 'logs', icon: '📜' },
   { to: '/admin/settings', key: 'settings', icon: '⚙️' },
 ];
