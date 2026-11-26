@@ -163,3 +163,11 @@ def test_salvage_keeps_complete_arabic_sentences_before_a_drift():
     assert llm_service.salvage(drifted, "ar") == ("الميتوكوندريا هي محطة الطاقة في الخلية لأنها تنتج الطاقة اللازمة للخلية. "
                                                   "الريبوسوم يصنع البروتينات ولا ينتج الطاقة.")
     assert llm_service.salvage("النواة 细胞里的核仁", "ar") is None  # nothing complete to keep
+
+
+def test_mentor_search_matches_singular_and_broken_plural():
+    from app.services.mentor_service import _tokens
+    # «الكسر» (singular) must find the lesson «جمع الكسور» (broken plural)
+    assert _tokens("شو يعني الكسر؟") & _tokens("جمع الكسور")
+    assert _tokens("بدي أقرأ كتاب") & _tokens("مكتبة الكتب")
+    assert not (_tokens("ضوء الشمس") & _tokens("جمع الكسور"))
