@@ -115,7 +115,7 @@ def tts_status() -> dict:
     voices = [lang for lang, name in PIPER_VOICES.items() if (PIPER_DIR / f"{name}.onnx").exists()]
     local = _installed("piper") and bool(voices)
     if cloud_voice.configured():
-        return {"available": True, "voices": ["ar", "en"], "engine": "elevenlabs" + ("+piper" if local else "")}
+        return {"available": True, "voices": ["ar", "en"], "engine": cloud_voice.provider() + ("+piper" if local else "")}
     return {"available": local, "voices": voices if local else [], "engine": "piper" if local else "none"}
 
 
@@ -243,7 +243,8 @@ def synthesize_any(text: str, lang: str | None = None) -> tuple[bytes, str]:
         raise ValueError("empty text")
     if cloud_voice.configured() or cloud_voice.stored(spoken, lang):
         try:
-            return cloud_voice.speak(spoken, lang), "audio/mpeg"
+            audio = cloud_voice.speak(spoken, lang)
+            return audio, cloud_voice.media_type(audio)
         except cloud_voice.CloudVoiceError:
             pass  # offline / quota: the local voice takes over
     return synthesize(text, lang), "audio/wav"

@@ -34,3 +34,6 @@ Thumbs.db
 
 # Generated film output
 video/out/
+
+# Free dialect voice (Leva-TTS) environment
+tools/tts-venv/
