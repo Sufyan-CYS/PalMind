@@ -162,7 +162,7 @@ export default function LandingPage() {
             </div>
           </div>
         </div>
-        <p className="mt-16 text-center text-xs text-cream/40">© PalMind · {t('arabicName')}</p>
+        <p className="mt-16 text-center text-xs text-cream/40">© PalMind · {t('arabicName')} · <Link to="/privacy" className="underline hover:text-cream">الخصوصية وموافقة الأهل</Link></p>
       </section>
     </div>
   );
