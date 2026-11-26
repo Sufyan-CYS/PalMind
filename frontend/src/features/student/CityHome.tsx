@@ -132,6 +132,7 @@ export default function CityHome() {
             <Link to="/app/calm" className="btn btn-ghost !py-1.5 text-xs">🕊️ {lang === 'ar' ? 'ركن الأمان' : 'Safe corner'}</Link>
             <Link to="/app/journal" className="btn btn-ghost !py-1.5 text-xs">📔 {lang === 'ar' ? 'دفتري' : 'Journal'}</Link>
             <Link to="/app/reading" className="btn btn-ghost !py-1.5 text-xs">📖 {lang === 'ar' ? 'اقرأ بصوتك' : 'Read aloud'}</Link>
+            <Link to="/app/adventure" className="btn btn-ghost !py-1.5 text-xs">🗺️ {lang === 'ar' ? 'مغامرتي' : 'Adventure'}</Link>
           </div>
         )}
         {focus && (
