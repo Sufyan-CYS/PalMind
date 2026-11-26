@@ -9,6 +9,9 @@ _TMP = Path(tempfile.mkdtemp(prefix="palmind-test-"))
 os.environ["PALMIND_DATABASE_URL"] = f"sqlite:///{(_TMP / 'test.db').as_posix()}"
 os.environ["PALMIND_MEDIA_DIR"] = str(_TMP / "media")
 os.environ["PALMIND_SECRET_KEY"] = "test-secret-key-not-for-production-0123456789"
+os.environ["PALMIND_NO_DOTENV"] = "1"  # never pick up a developer's real .env (API keys) in tests
+os.environ["PALMIND_ELEVENLABS_API_KEY"] = ""
+os.environ["PALMIND_ELEVENLABS_VOICE_ID"] = ""
 
 import pytest  # noqa: E402
 from alembic import command  # noqa: E402

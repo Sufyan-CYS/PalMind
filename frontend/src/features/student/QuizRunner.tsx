@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { supportLine } from '../../components/guide/voiceLines';
 import { MicButton } from '../../components/ui/MicButton';
 import { useVoice } from '../../context/VoiceContext';
 import { matchOption } from '../../services/voiceMatch';
@@ -49,7 +50,7 @@ function ExplainButton({ questionId }: { questionId: number }) {
 
 /** Runs one interactive quiz. Grading happens on the server - the client never knows the answers. */
 export function QuizRunner({ activity, onFinished }: { activity: Activity; onFinished?: (r: AssessmentResult) => void }) {
-  const { t, L } = useI18n();
+  const { t, L, lang } = useI18n();
   const [phase, setPhase] = useState<Phase>('intro');
   const [index, setIndex] = useState(0);
   const [choices, setChoices] = useState<Record<number, number>>({});
@@ -87,6 +88,8 @@ export function QuizRunner({ activity, onFinished }: { activity: Activity; onFin
       }
       setResult(r);
       setPhase('done');
+      // warm words about the effort, never just the mark
+      if (speakOnPress) speak(supportLine(r.passed ? 'passed' : 'tryAgain', lang, Math.round(r.percent)));
       onFinished?.(r);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : String(err));
@@ -125,6 +128,7 @@ export function QuizRunner({ activity, onFinished }: { activity: Activity; onFin
           <p className="text-sm text-cream/60">{t('yourScore')}</p>
           <p className={`text-5xl font-black ${result.passed ? 'text-teal-glow' : 'text-orange'}`}>{Math.round(result.percent)}%</p>
           <p className="mt-1 font-bold">{result.passed ? t('passed') : t('tryAgain')}</p>
+          <p className="mx-auto mt-2 max-w-md text-sm text-cream/80" data-testid="support-line">🦉 {supportLine(result.passed ? 'passed' : 'tryAgain', lang, Math.round(result.percent))}</p>
           <p className="mt-1 text-sm text-orange">+{result.points_earned} {t('pointsEarned')}</p>
         </div>
         {result.new_achievements.length > 0 && (

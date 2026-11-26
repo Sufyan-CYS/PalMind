@@ -14,6 +14,21 @@ from pathlib import Path
 # PalMind/ (repository root) -> backend/app/core/config.py is 3 levels below it
 # (the portable server sets PALMIND_ROOT to the folder next to PalMind.exe)
 ROOT_DIR = Path(os.getenv("PALMIND_ROOT") or Path(__file__).resolve().parents[3])
+
+
+def _load_dotenv(path: Path) -> None:
+    """Read KEY=VALUE lines from the git-ignored .env file (real environment variables win)."""
+    if not path.exists():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            k, v = line.split("=", 1)
+            os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+if not os.getenv("PALMIND_NO_DOTENV"):
+    _load_dotenv(ROOT_DIR / ".env")
 DATA_DIR = ROOT_DIR / "data"
 DB_DIR = DATA_DIR / "database"
 CONTENT_DIR = DATA_DIR / "content"
@@ -27,6 +42,11 @@ OLLAMA_URL = os.getenv("PALMIND_OLLAMA_URL", "http://127.0.0.1:11434")
 OLLAMA_MODEL = os.getenv("PALMIND_OLLAMA_MODEL", "qwen2.5:7b")  # use qwen2.5:3b on weaker servers
 OLLAMA_VISION_MODEL = os.environ.get("PALMIND_OLLAMA_VISION_MODEL", "gemma3:4b")
 OLLAMA_TIMEOUT = int(os.getenv("PALMIND_OLLAMA_TIMEOUT", "90"))
+
+# Optional online narrator voice (ElevenLabs). Without a key PalMind uses the offline Piper voice.
+ELEVENLABS_API_KEY = os.getenv("PALMIND_ELEVENLABS_API_KEY", "")
+ELEVENLABS_VOICE_ID = os.getenv("PALMIND_ELEVENLABS_VOICE_ID", "")
+ELEVENLABS_MODEL = os.getenv("PALMIND_ELEVENLABS_MODEL", "eleven_v4")
 
 # PalMind covers grades 1-6 (one city building per grade; six more buildings are game halls).
 MAX_GRADE = 6

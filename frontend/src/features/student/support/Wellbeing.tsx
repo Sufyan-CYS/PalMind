@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useVoice } from '../../../context/VoiceContext';
 import { useI18n } from '../../../i18n/I18nContext';
+import { supportLine } from '../../../components/guide/voiceLines';
 import { supportApi, type Mood } from '../../../services/support';
 import { PageHeader } from '../PageHeader';
 
@@ -37,8 +38,14 @@ export function MoodCheckin() {
     try { skip = sessionStorage.getItem('palmind.mood.asked') === new Date().toDateString(); } catch { /* private mode */ }
     if (skip) return;
     supportApi.moodToday().then((r) => {
-      if (r.data.mood === null) setOpen(true);
+      if (r.data.mood === null) {
+        setOpen(true);
+        const h = new Date().getHours();
+        const day = Math.floor(Date.now() / 86400000);
+        speak(`${supportLine('welcomeBack', lang, day)} ${supportLine(h < 15 ? 'morning' : 'evening', lang, day)}`);
+      }
     }).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const close = () => {
@@ -109,7 +116,7 @@ export function CalmPage() {
     timer.current = window.setTimeout(() => {
       if (phase < PHASES.length - 1) setPhase(phase + 1);
       else if (round < ROUNDS - 1) { setPhase(0); setRound(round + 1); }
-      else { setRunning(false); setRound(ROUNDS); speak(tx('برافو عليك! هلّق جسمك أهدى. إنت قوي.', 'Well done! Your body is calmer now.')); }
+      else { setRunning(false); setRound(ROUNDS); speak(supportLine('calmDone', lang)); }
     }, p.secs * 1000);
     return () => { if (timer.current) window.clearTimeout(timer.current); };
     // eslint-disable-next-line react-hooks/exhaustive-deps

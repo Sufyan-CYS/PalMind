@@ -38,3 +38,56 @@ const EN: Record<LineKey, string> = {
 };
 
 export const voiceLine = (key: LineKey, lang: 'ar' | 'en') => (lang === 'ar' ? AR : EN)[key];
+
+/**
+ * Warm, psychosocial-support lines (Palestinian dialect). They praise effort, never only the mark,
+ * normalise mistakes and feelings, and never diagnose. A rotating pick keeps them from sounding canned.
+ */
+export type SupportKind = 'welcomeBack' | 'morning' | 'evening' | 'passed' | 'tryAgain' | 'calmDone';
+
+const SUPPORT_AR: Record<SupportKind, string[]> = {
+  welcomeBack: [
+    'اشتقنالك! منيح إنك رجعت، مكانك هون محفوظ.',
+    'أهلا وسهلا فيك! كل يوم بترجع فيه للتعلّم هو يوم قوّة.',
+    'نوّرت المدينة! إحنا مبسوطين إنك معنا اليوم.',
+  ],
+  morning: [
+    'صباح الخير يا بطل! خلّينا نبلّش يومنا بهدوء وبخطوة صغيرة.',
+    'صباح النور! إنت قادر، وإحنا جنبك خطوة بخطوة.',
+  ],
+  evening: [
+    'مسا الخير! حتى لو كان يومك صعب، شوية تعلّم هلّق بتفرّحك.',
+    'مسا النور! خلّينا نتعلّم إشي حلو مع بعض قبل ما يخلص اليوم.',
+  ],
+  passed: [
+    'برافو عليك! تعبك بيبيّن، وأنا فخور فيك.',
+    'يا سلام! ركّزت وحاولت ونجحت. هيك الأبطال.',
+    'شغل حلو كتير! كل درس بتخلّصه بيسقي شجرة زيتون صفّك.',
+  ],
+  tryAgain: [
+    'ولا يهمّك! الغلط جزء من التعلّم، وكلنا بنغلط وبنتعلّم.',
+    'المهم إنك حاولت، وهاد بحد ذاته شجاعة. يلّا نجرّب كمان مرّة على مهل.',
+    'ما في إشي اسمه فاشل هون. في إشي اسمه لسّا ما تعلّمته، وبنتعلّمه مع بعض.',
+  ],
+  calmDone: [
+    'برافو عليك! هلّق جسمك أهدى. إنت قوي، وإذا بدك تحكي مع حدا، معلّمك جنبك.',
+  ],
+};
+
+const SUPPORT_EN: Record<SupportKind, string[]> = {
+  welcomeBack: ['We missed you! Your place here is always saved.', 'Welcome back! Every day you come back to learning is a strong day.'],
+  morning: ['Good morning, champion! Let us start calmly, one small step.'],
+  evening: ['Good evening! Even after a hard day, a little learning can make you smile.'],
+  passed: ['Well done! Your effort shows and I am proud of you.', 'Great work! You focused, you tried, you did it.'],
+  tryAgain: ['No worries! Mistakes are part of learning.', 'Trying is brave. Let us try again, slowly.'],
+  calmDone: ['Well done! Your body is calmer now. If you want to talk, your teacher is here.'],
+};
+
+/** A support line; ``seed`` picks a different wording each time (e.g. a counter or the day). */
+export function supportLine(kind: SupportKind, lang: 'ar' | 'en', seed = Date.now()): string {
+  const list = (lang === 'ar' ? SUPPORT_AR : SUPPORT_EN)[kind];
+  return list[Math.abs(Math.floor(seed)) % list.length];
+}
+
+/** Every fixed Arabic line, so the server can store the narrator's audio once for offline use. */
+export const ALL_FIXED_AR = [...Object.values(AR), ...Object.values(SUPPORT_AR).flat()];
