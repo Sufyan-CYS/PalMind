@@ -1,22 +1,75 @@
 {
   "v": 5,
-  "createdOnFiles": { "v": 1, "at": "2026-11-26T01:30:00Z" },
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-26T01:30:00Z"
+  },
   "lists": "css",
-  "format": { "v": 1, "shared": ["project/deck.css"] },
+  "format": {
+    "v": 1,
+    "shared": [
+      "project/deck.css"
+    ]
+  },
   "title": "PalMind · العقل الفلسطيني — عرض المشروع",
   "cover": "cover",
-  "order": ["cover", "hook", "problem", "solution", "journey", "student", "teacher", "curriculum", "ai", "offline", "stack", "value", "market", "traction", "inclusion", "team", "ask"],
+  "order": [
+    "cover",
+    "hook",
+    "problem",
+    "solution",
+    "journey",
+    "student",
+    "care",
+    "teacher",
+    "curriculum",
+    "ai",
+    "offline",
+    "privacy",
+    "stack",
+    "value",
+    "media",
+    "market",
+    "traction",
+    "inclusion",
+    "team",
+    "ask"
+  ],
   "sections": {
-    "s1": { "description": "الافتتاح والقصة: طفل يعود إلى المدرسة بعد الانقطاع.", "start": "cover" },
-    "s2": { "description": "المشكلة والحل: الفجوة التعليمية ومدينة PalMind.", "start": "problem" },
-    "s3": { "description": "كل ما في المنصّة: رحلة الطالب، أدوات الطالب والمعلّم، المنهاج.", "start": "journey" },
-    "s4": { "description": "التقنية: الذكاء المحلي، العمل دون إنترنت، الأدوات المستخدمة.", "start": "ai" },
-    "s5": { "description": "القيمة والسوق ونموذج العمل والإنجازات.", "start": "value" },
-    "s6": { "description": "الشمولية والفريق والطلب.", "start": "inclusion" }
+    "s1": {
+      "description": "الافتتاح والقصة: طفل يعود إلى المدرسة بعد الانقطاع.",
+      "start": "cover"
+    },
+    "s2": {
+      "description": "المشكلة والحل: الفجوة التعليمية ومدينة PalMind.",
+      "start": "problem"
+    },
+    "s3": {
+      "description": "كل ما في المنصّة: رحلة الطالب، التعلّم، الدعم النفسي، أدوات المعلّم، المنهاج.",
+      "start": "journey"
+    },
+    "s4": {
+      "description": "التقنية: الذكاء المحلي، العمل دون إنترنت، الخصوصية، الأدوات المستخدمة.",
+      "start": "ai"
+    },
+    "s5": {
+      "description": "القيمة، الفيلم والدليل، السوق ونموذج العمل والإنجازات.",
+      "start": "value"
+    },
+    "s6": {
+      "description": "الشمولية والفريق والطلب.",
+      "start": "inclusion"
+    }
   },
   "faces": {
-    "readex-pro": { "family": "Readex Pro", "href": "https://fonts.googleapis.com/css2?family=Readex+Pro:wght@200..700&display=swap" },
-    "tajawal": { "family": "Tajawal", "href": "https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" }
+    "readex-pro": {
+      "family": "Readex Pro",
+      "href": "https://fonts.googleapis.com/css2?family=Readex+Pro:wght@200..700&display=swap"
+    },
+    "tajawal": {
+      "family": "Tajawal",
+      "href": "https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap"
+    }
   },
   "designSystems": []
 }
