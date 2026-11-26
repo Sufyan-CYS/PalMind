@@ -24,7 +24,7 @@ const LabPage = lazy(() => import('./features/student/LabPage'));
 const RecitationsList = lazy(() => import('./features/student/RecitePage').then((m) => ({ default: m.RecitationsList })));
 const RecitationPage = lazy(() => import('./features/student/RecitePage').then((m) => ({ default: m.RecitationPage })));
 const ReturnPage = lazy(() => import('./features/student/support/ReturnPage'));
-const CalmPage = lazy(() => import('./features/student/support/Wellbeing').then((m) => ({ default: m.CalmPage })));
+const SafeCorner = lazy(() => import('./features/student/support/SafeCorner'));
 const ClassDashboard = lazy(() => import('./features/admin/ClassDashboard'));
 const AdminTools = lazy(() => import('./features/admin/AdminTools'));
 const AdminDashboard = lazy(() => import('./features/admin/AdminDashboard'));
@@ -73,7 +73,7 @@ export default function App() {
           <Route path="recite" element={<RecitationsList />} />
           <Route path="recite/:id" element={<RecitationPage />} />
           <Route path="return" element={<ReturnPage />} />
-          <Route path="calm" element={<CalmPage />} />
+          <Route path="calm" element={<SafeCorner />} />
         </Route>
         <Route
           path="/admin"

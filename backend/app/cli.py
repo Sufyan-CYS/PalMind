@@ -95,7 +95,8 @@ def fixed_lines() -> list[str]:
     from app.core.config import ROOT_DIR
     from app.models import EducationalVideo, Lesson, Subject
     lines: list[str] = []
-    for rel in ("frontend/src/components/guide/voiceLines.ts", "frontend/src/features/student/support/Wellbeing.tsx"):
+    for rel in ("frontend/src/components/guide/voiceLines.ts", "frontend/src/features/student/support/Wellbeing.tsx",
+                "frontend/src/features/student/support/safeCornerContent.ts"):
         src = (ROOT_DIR / rel)
         if src.exists():
             lines += [m for m in re.findall(r"'([^'\n]*[\u0600-\u06FF][^'\n]*)'", src.read_text(encoding="utf-8"))]
