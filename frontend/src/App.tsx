@@ -8,6 +8,8 @@ import LandingPage from './pages/LandingPage';
 import NotFoundPage from './pages/NotFoundPage';
 
 const StudentLoginPage = lazy(() => import('./pages/StudentLoginPage'));
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
+const ConsentForm = lazy(() => import('./pages/PrivacyPage').then((m) => ({ default: m.ConsentForm })));
 const AdminLoginPage = lazy(() => import('./pages/AdminLoginPage'));
 const CityHome = lazy(() => import('./features/student/CityHome'));
 const SubjectPage = lazy(() => import('./features/student/SubjectPage'));
@@ -31,6 +33,7 @@ const ReadingPage = lazy(() => import('./features/student/support/CarePages').th
 const ClassDashboard = lazy(() => import('./features/admin/ClassDashboard'));
 const AdminTools = lazy(() => import('./features/admin/AdminTools'));
 const CareGuide = lazy(() => import('./features/admin/CareGuide'));
+const TeacherGuide = lazy(() => import('./features/admin/TeacherGuide'));
 const ImpactReport = lazy(() => import('./features/admin/ClassReports').then((m) => ({ default: m.ImpactReport })));
 const WeeklyPlanReport = lazy(() => import('./features/admin/ClassReports').then((m) => ({ default: m.WeeklyPlanReport })));
 const HomeCardsReport = lazy(() => import('./features/admin/ClassReports').then((m) => ({ default: m.HomeCardsReport })));
@@ -56,6 +59,8 @@ export default function App() {
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<StudentLoginPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/privacy/consent" element={<ConsentForm />} />
         <Route path="/admin/login" element={<AdminLoginPage />} />
         <Route
           path="/app"
@@ -101,6 +106,7 @@ export default function App() {
           <Route path="class/home" element={<HomeCardsReport />} />
           <Route path="tools" element={<AdminTools />} />
           <Route path="guide" element={<CareGuide />} />
+          <Route path="help" element={<TeacherGuide />} />
           <Route path="content" element={<AdminContent />} />
           <Route path="logs" element={<AdminLogs />} />
           <Route path="settings" element={<AdminSettings />} />

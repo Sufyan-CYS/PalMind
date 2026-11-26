@@ -93,3 +93,22 @@ describe('teacher care tools', () => {
     expect(screen.getByText(/كيف ندعم أطفالنا في البيت/)).toBeInTheDocument();
   });
 });
+
+describe('privacy and teacher guide', () => {
+  it('tells caregivers what is stored and what is never collected', async () => {
+    const { default: PrivacyPage, ConsentForm } = await import('../pages/PrivacyPage');
+    renderWithProviders(<PrivacyPage />);
+    expect(screen.getByText(/دفترك إلك إنت بس/)).toBeInTheDocument();
+    expect(screen.getByText(/لا نحفظ تسجيلات صوت الطفل/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /نموذج موافقة الأهل/ })).toHaveAttribute('href', '/privacy/consent');
+    renderWithProviders(<ConsentForm />);
+    expect(screen.getByText('نموذج موافقة وليّ الأمر')).toBeInTheDocument();
+  });
+
+  it('lists the eight teacher steps with links', async () => {
+    const { default: TeacherGuide } = await import('../features/admin/TeacherGuide');
+    renderWithProviders(<TeacherGuide />);
+    expect(screen.getAllByText(/الخطوة \d/)).toHaveLength(8);
+    expect(screen.getByRole('link', { name: /افتح لوحة الصف/ })).toHaveAttribute('href', '/admin/class');
+  });
+});
