@@ -42,3 +42,4 @@ from app.models.support import (  # noqa: F401
     WellbeingCheckin,
 )
 from app.models.literacy import LevelAssessment, Story, StoryRead  # noqa: F401
+from app.models.devices import DeviceStatus  # noqa: F401

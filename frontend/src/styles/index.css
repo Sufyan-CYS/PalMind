@@ -210,6 +210,17 @@ body {
 @keyframes tree-sway { 0%, 100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.2deg); } }
 .tree-sway { animation: tree-sway 5s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .tree-sway { animation: none; } }
+
+/* «وضع توفير الطاقة»: no decorative motion (animations jump to their end state) and a dimmer picture */
+html.power-save *, html.power-save *::before, html.power-save *::after {
+  animation-duration: 0s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
+  transition-duration: 0s !important; scroll-behavior: auto !important;
+}
+html.power-save body::after {
+  content: ''; position: fixed; inset: 0; z-index: 9999; pointer-events: none; background: rgba(0, 0, 0, 0.28);
+}
+html.power-save .backdrop-blur, html.power-save .backdrop-blur-md { backdrop-filter: none; }
+@media print { html.power-save body::after { display: none; } }
 @media print {
   body { background: #fff !important; color: #000 !important; }
   .no-print { display: none !important; }

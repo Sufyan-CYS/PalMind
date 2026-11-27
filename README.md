@@ -134,6 +134,11 @@ python scripts\integration_check.py
 * **Leveled stories «اقرأ معي»:** 10 built-in stories at 4 levels; the narrator reads sentence by sentence while the
   sentence lights up, and a tap on any word says it. The suggested shelf follows the child's latest reading level.
   Teachers add stories in Admin → 📖 Stories (the local AI can draft one for review).
+* **Power save «وضع توفير الطاقة» (🔋 in the student header):** the light 2D city instead of 3D, no decorative
+  animations, a dimmer picture. "Auto" (default) switches it on at 30% battery or less when not charging (where the
+  browser can read the battery). Devices report battery / charging / power-save every 5 minutes; Admin → 🗺️ Class →
+  🔋 «أجهزة الصف» lists them with low batteries first. A web page cannot change the real screen brightness: the dim
+  layer helps OLED screens, the 2D city and still screens help every device.
 * **«اسمع وركّب» (grades 1-2 Arabic):** phonological awareness game: hear a word, pick its first letter; hear a word,
   build it from its syllables.
 * **USB sync between servers:** Admin → 🧰 Tools → export a `palmind-sync*.json` file (students, passport,
