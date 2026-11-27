@@ -62,7 +62,7 @@ export interface Passport {
   student_name: string; grade_name_ar: string; grade_name_en: string; avatar_emoji: string; achievements: Achievement[];
   stamps: { subject_id: number; name_ar: string; name_en: string; icon: string; color: string; done: number; total: number; stamped: boolean }[];
 }
-export interface MentorMessage { id: number; sender: 'student' | 'mentor'; text: string; meta: { intent?: string; engine?: 'llm' | 'rules'; links?: { type: string; id: number; title_ar: string; title_en: string }[]; suggestions?: string[] }; created_at: string }
+export interface MentorMessage { id: number; sender: 'student' | 'mentor'; text: string; meta: { intent?: string; engine?: 'llm' | 'rules'; links?: { type: string; id: number; title_ar: string; title_en: string }[]; suggestions?: string[]; found?: boolean; sources?: { kind: string; label: string; title: string; lesson_id: number | null }[]; grounded?: { kind: string; label: string; title: string; quote: string } }; created_at: string }
 
 // ---- admin ----
 export interface StudentAdmin {
