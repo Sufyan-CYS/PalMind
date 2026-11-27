@@ -187,6 +187,25 @@ def _wait_closed(proc: subprocess.Popen | None, profile: Path) -> None:
             time.sleep(1.5)
 
 
+def _reset_password() -> None:
+    """Start-menu «إعادة تعيين كلمة سر المعلّم»: a small console asks for the new password (not shown)."""
+    if sys.platform == "win32" and getattr(sys, "frozen", False):
+        import ctypes
+        ctypes.windll.kernel32.AllocConsole()  # the app itself is windowed: open a console just for this
+        sys.stdout = sys.stderr = open("CONOUT$", "w", encoding="utf-8", errors="replace", buffering=1)  # noqa: SIM115
+        sys.stdin = open("CONIN$", encoding="utf-8")  # noqa: SIM115
+    import palmind_server
+    palmind_server.prepare_database()  # same database the app uses (also upgrades an older one)
+    from app import cli
+    print("PalMind - reset the teacher / admin password\n")
+    try:
+        cli.reset_admin_password()
+    except SystemExit as e:
+        if e.code not in (None, 0):
+            print(e.code)
+    input("\nPress Enter to close...")
+
+
 def _message(text: str) -> None:
     try:
         import ctypes
@@ -200,10 +219,14 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=int(os.getenv("PALMIND_DESKTOP_PORT", "8710")))
     parser.add_argument("--console", action="store_true", help="log to the console instead of a file")
     parser.add_argument("--selftest", choices=(*VOICE_MODULES, "both"), help=argparse.SUPPRESS)
+    parser.add_argument("--reset-admin-password", action="store_true", help="set a new admin password (asks in a console)")
     args = parser.parse_args()
 
     base = _base_dir()
     os.environ.setdefault("PALMIND_ROOT", str(base))
+    if args.reset_admin_password:
+        _reset_password()
+        return
     if getattr(sys, "frozen", False):
         os.environ.setdefault("PALMIND_AI_WARMUP", "1")
         os.environ.setdefault("PALMIND_STORED_VOICE", "Saad")  # replay Saad's stored lines offline
