@@ -162,3 +162,17 @@ export const reportsApi = {
   lessonPlan: (g: number, skill_id: number) => apiSend<LessonPlan>(`/api/admin/class/${g}/lesson-plan`, 'POST', { skill_id }),
   peerTutor: (userId: number) => apiSend<{ awarded: boolean }>(`/api/admin/class/students/${userId}/peer-tutor`, 'POST'),
 };
+
+// ---------------------------------------------------------------- backups of the school's database
+export interface BackupInfo { name: string; kind: 'auto' | 'manual' | 'before-restore'; bytes: number; created_at: string }
+export interface BackupList { backups: BackupInfo[]; last_auto: BackupInfo | null; every_hours: number; keep: number; folder: string }
+export interface UsbDrive { path: string; label: string; free_bytes: number }
+
+export const backupApi = {
+  list: () => apiGet<BackupList>('/api/admin/backups', { cache: false }),
+  create: () => apiSend<BackupInfo>('/api/admin/backups', 'POST'),
+  downloadUrl: (name: string) => `/api/admin/backups/${encodeURIComponent(name)}`,
+  usbDrives: () => apiGet<UsbDrive[]>('/api/admin/backups/usb', { cache: false }),
+  copyToUsb: (name: string, drive: string) => apiSend<{ path: string; bytes: number }>('/api/admin/backups/usb', 'POST', { name, drive }),
+  restore: (file: File) => upload<{ students: number; safety_backup: string }>('/api/admin/backups/restore', { file }),
+};
