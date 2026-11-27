@@ -106,6 +106,11 @@ python scripts\integration_check.py
     voice never stops the app. Logs: `data\logs\desktop.log`. Uninstalling keeps `data\database` (the school's data).
 * **Raspberry Pi:** `bash scripts/raspberry-pi-setup.sh` installs PalMind as a boot-time service
   (written for Raspberry Pi OS Bookworm 64-bit; *not yet tested on real Pi hardware*; use `qwen2.5:3b` there).
+* **Backups of the school's data:** PalMind copies its database to `data\backups` at start-up and then once a
+  day (SQLite online backup, consistent while in use; the newest 14 are kept). Admin → 🧰 Tools → 🛟 makes a copy
+  now, saves one onto a plugged-in USB stick (`PalMind-Backups` folder), downloads one, or restores one after an
+  integrity and version check; restoring first saves the current data as a `before-restore` copy.
+  `PALMIND_AUTO_BACKUP=0` turns the automatic copies off, `PALMIND_BACKUP_DIR` moves them.
 * **USB sync between servers:** Admin → 🧰 Tools → export a `palmind-sync*.json` file (students, passport,
   lesson/skill progress, memorisation, placement, mood check-ins), import it on another server. Matching is by
   username and stable content keys; importing twice changes nothing; a checksum rejects damaged/edited files.
