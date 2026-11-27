@@ -207,9 +207,9 @@ def main() -> None:
     if getattr(sys, "frozen", False):
         os.environ.setdefault("PALMIND_AI_WARMUP", "1")
         os.environ.setdefault("PALMIND_STORED_VOICE", "Saad")  # replay Saad's stored lines offline
-    os.environ["PALMIND_DESKTOP"] = "1"  # enables «شارك مع الصف» (LAN sharing on request)
         if not args.console:
             _log_to_file(base)
+    os.environ["PALMIND_DESKTOP"] = "1"  # enables «شارك مع الصف» (LAN sharing on request)
     if args.selftest:
         _selftest(args.selftest)
         return
