@@ -123,7 +123,19 @@ python scripts\integration_check.py
   day (SQLite online backup, consistent while in use; the newest 14 are kept). Admin → 🧰 Tools → 🛟 makes a copy
   now, saves one onto a plugged-in USB stick (`PalMind-Backups` folder), downloads one, or restores one after an
   integrity and version check; restoring first saves the current data as a `before-restore` copy.
-  `PALMIND_AUTO_BACKUP=0` turns the automatic copies off, `PALMIND_BACKUP_DIR` moves them.
+  `PALMIND_AUTO_BACKUP=0` turns the automatic copies off, `PALMIND_BACKUP_DIR` moves them. Copies on a USB stick are
+  **encrypted with a password** (AES-256-GCM, key from scrypt; `.db.enc`), so a lost stick does not expose children's
+  data; restoring one asks for its password, and a wrong password or a changed file is refused.
+* **Literacy & family tools (Admin → 🗺️ Class):** 📋 a two-minute one-to-one **level check** modelled on ASER /
+  Teaching at the Right Level (reading: letters → words → paragraph → story; maths: 1-9 → 10-99 → subtraction →
+  division; card sets A/B for before/after; class distribution «أول فحص / الآن»), and 💬 **weekly parent messages**
+  per child (this week's lessons, reading level, a ten-minute home activity) to copy into WhatsApp/SMS, with a
+  five-minute call guide. No parent phone numbers are stored.
+* **Leveled stories «اقرأ معي»:** 10 built-in stories at 4 levels; the narrator reads sentence by sentence while the
+  sentence lights up, and a tap on any word says it. The suggested shelf follows the child's latest reading level.
+  Teachers add stories in Admin → 📖 Stories (the local AI can draft one for review).
+* **«اسمع وركّب» (grades 1-2 Arabic):** phonological awareness game: hear a word, pick its first letter; hear a word,
+  build it from its syllables.
 * **USB sync between servers:** Admin → 🧰 Tools → export a `palmind-sync*.json` file (students, passport,
   lesson/skill progress, memorisation, placement, mood check-ins), import it on another server. Matching is by
   username and stable content keys; importing twice changes nothing; a checksum rejects damaged/edited files.

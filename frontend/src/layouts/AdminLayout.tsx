@@ -10,6 +10,7 @@ const NAV: { to: string; key: keyof Messages; icon: string; end?: boolean }[] = 
   { to: '/admin/students', key: 'students', icon: '🧑‍🎓' },
   { to: '/admin/class', key: 'classView', icon: '🗺️' },
   { to: '/admin/content', key: 'contentMgmt', icon: '📚' },
+  { to: '/admin/stories', key: 'storiesMgmt', icon: '📖' },
   { to: '/admin/tools', key: 'toolsMgmt', icon: '🧰' },
   { to: '/admin/guide', key: 'careGuide', icon: '💛' },
   { to: '/admin/help', key: 'teacherHelp', icon: '📘' },

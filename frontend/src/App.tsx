@@ -39,6 +39,11 @@ const TeacherGuide = lazy(() => import('./features/admin/TeacherGuide'));
 const ImpactReport = lazy(() => import('./features/admin/ClassReports').then((m) => ({ default: m.ImpactReport })));
 const WeeklyPlanReport = lazy(() => import('./features/admin/ClassReports').then((m) => ({ default: m.WeeklyPlanReport })));
 const HomeCardsReport = lazy(() => import('./features/admin/ClassReports').then((m) => ({ default: m.HomeCardsReport })));
+const LevelCheckPage = lazy(() => import('./features/admin/LevelCheck'));
+const ParentMessagesPage = lazy(() => import('./features/admin/ParentMessages'));
+const StoriesAdmin = lazy(() => import('./features/admin/StoriesAdmin'));
+const StoriesPage = lazy(() => import('./features/student/StoriesPage'));
+const StoryReader = lazy(() => import('./features/student/StoriesPage').then((m) => ({ default: m.StoryReader })));
 const AdminDashboard = lazy(() => import('./features/admin/AdminDashboard'));
 const AdminStudents = lazy(() => import('./features/admin/AdminStudents'));
 const AdminContent = lazy(() => import('./features/admin/AdminContent'));
@@ -93,6 +98,8 @@ export default function App() {
           <Route path="journal" element={<JournalPage />} />
           <Route path="adventure" element={<AdventureMap />} />
           <Route path="reading" element={<ReadingPage />} />
+          <Route path="stories" element={<StoriesPage />} />
+          <Route path="stories/:id" element={<StoryReader />} />
         </Route>
         <Route
           path="/admin"
@@ -108,6 +115,9 @@ export default function App() {
           <Route path="class/impact" element={<ImpactReport />} />
           <Route path="class/plan" element={<WeeklyPlanReport />} />
           <Route path="class/home" element={<HomeCardsReport />} />
+          <Route path="class/levels" element={<LevelCheckPage />} />
+          <Route path="class/parents" element={<ParentMessagesPage />} />
+          <Route path="stories" element={<StoriesAdmin />} />
           <Route path="tools" element={<AdminTools />} />
           <Route path="guide" element={<CareGuide />} />
           <Route path="help" element={<TeacherGuide />} />

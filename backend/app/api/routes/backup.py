@@ -4,9 +4,9 @@ from __future__ import annotations
 import tempfile
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import require_admin
@@ -49,15 +49,17 @@ def usb(_: User = Depends(require_admin)):
 class UsbCopyIn(BaseModel):
     name: str
     drive: str
+    password: str | None = Field(default=None, min_length=8, max_length=200)  # encrypts the copy (recommended)
 
 
 @router.post("/usb", summary="Copy a backup onto a USB stick (folder PalMind-Backups)")
 def copy_to_usb(payload: UsbCopyIn, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
     try:
-        out = bs.copy_to_usb(payload.name, payload.drive)
+        out = bs.copy_to_usb(payload.name, payload.drive, payload.password)
     except bs.BackupError as e:
         raise _err(e) from e
-    log_admin(db, admin, "backup_usb", "database", None, {"name": payload.name, "drive": payload.drive})
+    log_admin(db, admin, "backup_usb", "database", None,
+              {"name": payload.name, "drive": payload.drive, "encrypted": out["encrypted"]})
     db.commit()
     return out
 
@@ -72,7 +74,7 @@ def download(name: str, _: User = Depends(require_admin)):
 
 
 @router.post("/restore", summary="Replace all data with a backup (the current data is backed up first)")
-async def restore(file: UploadFile = File(...), admin: User = Depends(require_admin)):
+async def restore(file: UploadFile = File(...), password: str | None = Form(None), admin: User = Depends(require_admin)):
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "restore.db"
         size = 0
@@ -83,7 +85,9 @@ async def restore(file: UploadFile = File(...), admin: User = Depends(require_ad
                     raise HTTPException(413, "File too large")
                 out.write(chunk)
         try:
-            result = bs.restore(path)
+            result = bs.restore(path, password or None)
+        except bs.PasswordNeeded as e:
+            raise HTTPException(428, str(e)) from e  # the page then asks for the backup password
         except bs.BackupError as e:
             raise _err(e) from e
     # the admin row may differ in the restored data, so the audit entry goes into the restored database

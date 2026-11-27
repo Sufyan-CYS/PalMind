@@ -21,6 +21,7 @@ from app.api.routes import (
     backup,
     care,
     catalog,
+    literacy,
     passport,
     recitation,
     recovery,
@@ -76,7 +77,7 @@ async def security_headers(request: Request, call_next):
     return response
 
 
-for r in (auth, recovery, setup, backup, share, students, catalog, assessments, activities, passport, recitation, support, care, sync, ai_tools, voice, admin, teacher, admin_ai, admin_content):
+for r in (auth, recovery, setup, backup, share, literacy, students, catalog, assessments, activities, passport, recitation, support, care, sync, ai_tools, voice, admin, teacher, admin_ai, admin_content):
     app.include_router(r.router)
 
 

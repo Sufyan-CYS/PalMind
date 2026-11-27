@@ -5,7 +5,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import { studentApi } from '../../services/endpoints';
 import { PageHeader } from './PageHeader';
 
-const ICON: Record<string, string> = { quick_math: '⚡', memory: '🧠', word_order: '🔤', constellation: '🌌' };
+const ICON: Record<string, string> = { quick_math: '⚡', memory: '🧠', word_order: '🔤', constellation: '🌌', phonics: '👂' };
 
 export default function GamesPage() {
   const { t, L } = useI18n();

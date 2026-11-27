@@ -360,6 +360,59 @@ def ensure_star_games(db: Session) -> int:
     return added
 
 
+# «اسمع وركّب»: phonological awareness for grades 1-2 (first sound of a word, words from syllables)
+PHONICS_GAME = ("اسمع وركّب: أصوات الحروف", "Listen and Build: Letter Sounds", 30)
+PHONICS_FIRST_LETTER = [
+    ["أرنب", "🐇", "أ"], ["بطّة", "🦆", "ب"], ["تفّاحة", "🍎", "ت"], ["ثعلب", "🦊", "ث"], ["جمل", "🐪", "ج"],
+    ["حصان", "🐴", "ح"], ["خروف", "🐑", "خ"], ["دبّ", "🐻", "د"], ["ذئب", "🐺", "ذ"], ["زرافة", "🦒", "ز"],
+    ["سمكة", "🐟", "س"], ["شمس", "☀️", "ش"], ["صقر", "🦅", "ص"], ["ضفدع", "🐸", "ض"], ["طائرة", "✈️", "ط"],
+    ["ظرف", "✉️", "ظ"], ["عين", "👁️", "ع"], ["غيمة", "☁️", "غ"], ["فيل", "🐘", "ف"], ["قمر", "🌙", "ق"],
+    ["كتاب", "📖", "ك"], ["ليمون", "🍋", "ل"], ["موز", "🍌", "م"], ["نحلة", "🐝", "ن"], ["هديّة", "🎁", "ه"],
+    ["وردة", "🌹", "و"], ["يد", "✋", "ي"],
+]
+PHONICS_SYLLABLES = [
+    ["سَمَكَة", "🐟", ["سَ", "مَ", "كَة"]], ["جَمَل", "🐪", ["جَ", "مَل"]], ["قَمَر", "🌙", ["قَ", "مَر"]],
+    ["شَجَرَة", "🌳", ["شَ", "جَ", "رَة"]], ["بَقَرَة", "🐄", ["بَ", "قَ", "رَة"]], ["دَجَاجَة", "🐔", ["دَ", "جا", "جَة"]],
+    ["زَرَافَة", "🦒", ["زَ", "را", "فَة"]], ["كِتَاب", "📖", ["كِ", "تاب"]], ["وَرَقَة", "🍃", ["وَ", "رَ", "قَة"]],
+    ["قَلَم", "✏️", ["قَ", "لَم"]], ["حِصَان", "🐴", ["حِ", "صان"]], ["مَدْرَسَة", "🏫", ["مَدْ", "رَ", "سَة"]],
+]
+
+
+def ensure_phonics_games(db: Session) -> int:
+    """Add «اسمع وركّب» to grade 1 and 2 Arabic (idempotent). Shown in the games list, no city hall."""
+    t_ar, t_en, points = PHONICS_GAME
+    added = 0
+    for grade in db.scalars(select(Grade).where(Grade.number <= 2)).all():
+        subject = next((s for s in grade.subjects if s.code == "arabic"), None)
+        if subject is None:
+            continue
+        if db.scalar(select(EducationalGame.id).where(EducationalGame.subject_id == subject.id,
+                                                      EducationalGame.game_type == "phonics")):
+            continue
+        db.add(EducationalGame(subject_id=subject.id, lesson_id=subject.lessons[0].id if subject.lessons else None,
+                               game_type="phonics", title_ar=t_ar, title_en=t_en, points=points,
+                               config={"first_letter": PHONICS_FIRST_LETTER, "syllables": PHONICS_SYLLABLES,
+                                       "rounds": 8 if grade.number == 1 else 10}))
+        added += 1
+    db.commit()
+    return added
+
+
+def ensure_stories(db: Session) -> int:
+    """Load the built-in leveled stories that are not there yet (idempotent, by title)."""
+    from app.database.stories import STORIES
+    from app.models.literacy import Story
+
+    have = {s.title for s in db.scalars(select(Story))}
+    added = 0
+    for level, emoji, title, text in STORIES:
+        if title not in have:
+            db.add(Story(title=title, level=level, emoji=emoji, text=text, source="builtin"))
+            added += 1
+    db.commit()
+    return added
+
+
 def ensure_reading(db: Session) -> int:
     """Load the reading-fluency passages that are not there yet (idempotent)."""
     from app.database.reading import PASSAGES
@@ -388,8 +441,11 @@ def seed_all(db: Session) -> str:
         rec = ensure_recitations(db)
         rd = ensure_reading(db)
         stars = ensure_star_games(db)
+        phon = ensure_phonics_games(db)
+        st = ensure_stories(db)
         return (f"Database already seeded - grade 1 textbooks {'loaded' if g1 else 'present'}, "
-                f"{n} game(s) added/assigned, {stars} constellation game(s), {labs} new lab(s), "
+                f"{n} game(s) added/assigned, {stars} constellation game(s), {phon} phonics game(s), "
+                f"{st} new story(ies), {labs} new lab(s), "
                 f"{rec} new recitation text(s), {rd} new reading passage(s).")
     cur = _load_curriculum()
 
@@ -416,6 +472,8 @@ def seed_all(db: Session) -> str:
     ensure_grade1(db)
     ensure_games(db, cur)
     ensure_star_games(db)
+    ensure_phonics_games(db)
+    ensure_stories(db)
 
     for b in cur["books"]:
         book = EducationalBook(subject_code=b["subject_code"], min_grade=b["min"], max_grade=b["max"],

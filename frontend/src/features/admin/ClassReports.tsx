@@ -5,7 +5,7 @@ import { useApi } from '../../hooks/useApi';
 import { reportsApi, type LessonPlan } from '../../services/support';
 
 /** Shared header for printable class reports: grade picker, print, back. */
-function ReportHeader({ title, grade, setGrade }: { title: string; grade: number; setGrade: (g: number) => void }) {
+export function ReportHeader({ title, grade, setGrade }: { title: string; grade: number; setGrade: (g: number) => void }) {
   return (
     <div className="no-print mb-4 flex flex-wrap items-center gap-2">
       <Link to="/admin/class" className="btn btn-ghost">→ لوحة الصف</Link>
@@ -18,7 +18,7 @@ function ReportHeader({ title, grade, setGrade }: { title: string; grade: number
   );
 }
 
-function useGrade(): [number, (g: number) => void] {
+export function useGrade(): [number, (g: number) => void] {
   const [params, setParams] = useSearchParams();
   const g = Number(params.get('grade') || 1);
   return [g, (n) => setParams({ grade: String(n) })];

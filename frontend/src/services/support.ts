@@ -173,8 +173,10 @@ export const backupApi = {
   create: () => apiSend<BackupInfo>('/api/admin/backups', 'POST'),
   downloadUrl: (name: string) => `/api/admin/backups/${encodeURIComponent(name)}`,
   usbDrives: () => apiGet<UsbDrive[]>('/api/admin/backups/usb', { cache: false }),
-  copyToUsb: (name: string, drive: string) => apiSend<{ path: string; bytes: number }>('/api/admin/backups/usb', 'POST', { name, drive }),
-  restore: (file: File) => upload<{ students: number; safety_backup: string }>('/api/admin/backups/restore', { file }),
+  copyToUsb: (name: string, drive: string, password: string) =>
+    apiSend<{ path: string; bytes: number; encrypted: boolean }>('/api/admin/backups/usb', 'POST', { name, drive, password }),
+  restore: (file: File, password?: string) =>
+    upload<{ students: number; safety_backup: string }>('/api/admin/backups/restore', password ? { file, password } : { file }),
 };
 
 // ---------------------------------------------------------------- «شارك مع الصف» (desktop app)
@@ -182,4 +184,39 @@ export interface ShareStatus { available: boolean; sharing: boolean; port: numbe
 export const shareApi = {
   status: () => apiGet<ShareStatus>('/api/admin/share', { cache: false }),
   set: (on: boolean) => apiSend<ShareStatus>('/api/admin/share', 'POST', { on }),
+};
+
+// ---------------------------------------------------------------- literacy & family
+export type Domain = 'reading' | 'math';
+export interface LevelInfo { level: number; ar: string; en: string }
+export interface LevelCards {
+  set: 'A' | 'B';
+  cards: { letters: string[]; words: string[]; paragraph: string; story: string; numbers_1_9: number[]; numbers_10_99: number[]; subtraction: [number, number][]; division: [number, number] };
+  levels: Record<Domain, LevelInfo[]>;
+  guide: Record<Domain, string[]>;
+}
+export interface LevelCell { first: number | null; latest: number | null; checked_at: string | null; count: number }
+export interface ClassLevels {
+  grade: string; levels: Record<Domain, LevelInfo[]>;
+  students: { user_id: number; name: string; reading: LevelCell; math: LevelCell }[];
+  distribution: Record<Domain, { first: number[]; latest: number[] }>;
+}
+export interface ParentMessages { grade: string; since: string; messages: { user_id: number; name: string; lessons_this_week: number; text: string }[]; call_guide: string[]; note: string }
+export interface StoryItem { id: number; title: string; level: number; emoji: string; source: string; sentences: string[]; words: number; read: boolean; text?: string; reads?: number }
+export interface StoryInput { title: string; level: number; emoji: string; text: string }
+
+export const literacyApi = {
+  cards: (set: 'A' | 'B') => apiGet<LevelCards>(`/api/admin/levels/cards?card_set=${set}`, { cache: false }),
+  saveLevel: (body: { student_user_id: number; domain: Domain; level: number; card_set: 'A' | 'B' }) =>
+    apiSend<{ id: number; level: number; label: string }>('/api/admin/levels', 'POST', body),
+  classLevels: (grade: number) => apiGet<ClassLevels>(`/api/admin/levels/${grade}`, { cache: false }),
+  parentMessages: (grade: number) => apiGet<ParentMessages>(`/api/admin/class/${grade}/parent-messages`, { cache: false }),
+  shelf: () => apiGet<{ suggested_level: number; stories: StoryItem[] }>('/api/stories'),
+  story: (id: number) => apiGet<StoryItem>(`/api/stories/${id}`),
+  markRead: (id: number, listened: boolean) => apiSend<{ points_earned: number; first_time: boolean }>(`/api/stories/${id}/read`, 'POST', { listened }),
+  adminStories: () => apiGet<StoryItem[]>('/api/admin/stories', { cache: false }),
+  addStory: (s: StoryInput) => apiSend<StoryItem>('/api/admin/stories', 'POST', s),
+  editStory: (id: number, s: StoryInput) => apiSend<StoryItem>(`/api/admin/stories/${id}`, 'PUT', s),
+  deleteStory: (id: number) => apiSend<void>(`/api/admin/stories/${id}`, 'DELETE'),
+  draftStory: (level: number, topic: string) => apiSend<StoryInput>('/api/admin/stories/draft', 'POST', { level, topic }),
 };

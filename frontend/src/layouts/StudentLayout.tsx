@@ -11,6 +11,7 @@ const NAV: { to: string; key: keyof Messages; icon: string; end?: boolean }[] = 
   { to: '/app/games', key: 'games', icon: '🎮' },
   { to: '/app/labs', key: 'labs', icon: '🧪' },
   { to: '/app/books', key: 'books', icon: '📚' },
+  { to: '/app/stories', key: 'stories', icon: '📖' },
   { to: '/app/recite', key: 'recite', icon: '🎙️' },
   { to: '/app/mentor', key: 'mentor', icon: '🤖' },
   { to: '/app/passport', key: 'passport', icon: '🛂' },

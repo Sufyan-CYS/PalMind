@@ -80,3 +80,33 @@ def test_copy_to_usb_stick(client, admin_headers, monkeypatch, tmp_path):
     assert (stick / bs.USB_FOLDER / name).stat().st_size == (bs.BACKUP_DIR / name).stat().st_size
     r = client.post("/api/admin/backups/usb", headers=admin_headers, json={"name": name, "drive": "Z:\\"})
     assert r.status_code == 422
+
+
+def test_encrypted_copy_needs_the_right_password(client, admin_headers, monkeypatch, tmp_path):
+    stick = tmp_path / "stick2"
+    stick.mkdir()
+    monkeypatch.setattr(bs, "usb_drives", lambda: [{"path": str(stick), "label": "F:", "free_bytes": 10**9}])
+    name = client.post("/api/admin/backups", headers=admin_headers).json()["name"]
+    assert client.post("/api/admin/backups/usb", headers=admin_headers,
+                       json={"name": name, "drive": str(stick), "password": "short"}).status_code == 422
+    r = client.post("/api/admin/backups/usb", headers=admin_headers,
+                    json={"name": name, "drive": str(stick), "password": "School-Backup-2026"})
+    assert r.status_code == 200 and r.json()["encrypted"] is True
+    enc = stick / bs.USB_FOLDER / f"{name}.enc"
+    blob = enc.read_bytes()
+    assert blob.startswith(bs.ENC_MAGIC) and b"SQLite format 3" not in blob  # unreadable without the password
+    files = {"file": ("b.db.enc", blob)}
+    assert client.post("/api/admin/backups/restore", headers=admin_headers, files=files).status_code == 428
+    bad = client.post("/api/admin/backups/restore", headers=admin_headers, files=files, data={"password": "Wrong-Password-1"})
+    assert bad.status_code == 422 and "Wrong password" in bad.json()["detail"]
+    ok = client.post("/api/admin/backups/restore", headers=admin_headers, files=files, data={"password": "School-Backup-2026"})
+    assert ok.status_code == 200, ok.text
+
+
+def test_tampered_encrypted_file_is_refused():
+    blob = bytearray(bs.encrypt_bytes(b"SQLite format 3\x00 data", "School-Backup-2026"))
+    blob[-1] ^= 1
+    import pytest
+    with pytest.raises(bs.BackupError):
+        bs.decrypt_bytes(bytes(blob), "School-Backup-2026")
+    assert bs.decrypt_bytes(bs.encrypt_bytes(b"abc", "School-Backup-2026"), "School-Backup-2026") == b"abc"
