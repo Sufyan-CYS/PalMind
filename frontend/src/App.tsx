@@ -12,6 +12,7 @@ const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
 const ConsentForm = lazy(() => import('./pages/PrivacyPage').then((m) => ({ default: m.ConsentForm })));
 const AdminLoginPage = lazy(() => import('./pages/AdminLoginPage'));
 const SetupPage = lazy(() => import('./pages/SetupPage'));
+const RecoverPage = lazy(() => import('./pages/RecoverPage'));
 const CityHome = lazy(() => import('./features/student/CityHome'));
 const SubjectPage = lazy(() => import('./features/student/SubjectPage'));
 const LessonPage = lazy(() => import('./features/student/LessonPage'));
@@ -64,6 +65,7 @@ export default function App() {
         <Route path="/privacy/consent" element={<ConsentForm />} />
         <Route path="/admin/login" element={<AdminLoginPage />} />
         <Route path="/setup" element={<SetupPage />} />
+        <Route path="/admin/recover" element={<RecoverPage />} />
         <Route
           path="/app"
           element={

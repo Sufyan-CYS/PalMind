@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { RecoveryCodes } from '../components/admin/RecoveryCodes';
 import { LanguageToggle } from '../components/ui/Controls';
 import { Logo } from '../components/ui/Logo';
 import { useAuth } from '../context/AuthContext';
@@ -21,6 +22,7 @@ export default function SetupPage() {
   const [demo, setDemo] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [codes, setCodes] = useState<string[] | null>(null);
 
   useEffect(() => {
     setupApi.status()
@@ -35,9 +37,9 @@ export default function SetupPage() {
     if (password !== repeat) return setError(ar ? 'كلمتا السر مش متطابقتين.' : 'The passwords do not match.');
     setBusy(true);
     try {
-      await setupApi.createAdmin({ username: username.trim(), display_name: name.trim(), password, demo_student: demo });
+      const made = await setupApi.createAdmin({ username: username.trim(), display_name: name.trim(), password, demo_student: demo });
       await adminLogin(username.trim(), password);
-      navigate('/admin', { replace: true });
+      setCodes(made.recovery_codes);  // shown once, then on to the dashboard
     } catch (err) {
       setError(err instanceof ApiError ? err.message : String(err));
     } finally {
@@ -58,7 +60,15 @@ export default function SetupPage() {
 
           {state === 'loading' && <p className="mt-6 text-center text-cream/70">…</p>}
 
-          {state === 'done' && (
+          {codes && (
+            <div className="mt-6">
+              <p className="mb-3 text-center text-teal-glow">✓ {ar ? 'انعمل الحساب. خطوة أخيرة:' : 'Account created. One last step:'}</p>
+              <RecoveryCodes codes={codes} username={username.trim().toLowerCase()} ar={ar}
+                onDone={() => navigate('/admin', { replace: true })} doneLabel={ar ? 'ادخل للوحة التحكم' : 'Go to the dashboard'} />
+            </div>
+          )}
+
+          {!codes && state === 'done' && (
             <div className="mt-6 space-y-4 text-center">
               <p className="text-cream/80">{ar ? 'المنصّة جاهزة وفيها حساب إدارة.' : 'PalMind is ready and already has an admin account.'}</p>
               <Link to="/admin/login" className="btn btn-primary">{ar ? 'دخول الإدارة' : 'Admin login'}</Link>
@@ -71,7 +81,7 @@ export default function SetupPage() {
             </p>
           )}
 
-          {state === 'ready' && (
+          {!codes && state === 'ready' && (
             <form onSubmit={submit} className="mt-6 space-y-4">
               <p className="text-sm text-cream/70">
                 {ar ? 'هاد أول تشغيل على هالجهاز. أنشئ حساب المعلّم/الإدارة، ومنه بتضيف الطلاب.' : 'This is the first run on this computer. Create the teacher/admin account; you add students from there.'}
