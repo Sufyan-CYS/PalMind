@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useApi } from '../../hooks/useApi';
 import { useI18n } from '../../i18n/I18nContext';
 import { adminApi, studentApi } from '../../services/endpoints';
+import { BackupBox } from './BackupBox';
 import { teacherApi, type LessonDraft, type PdfPages, type StudentCard, type SyncStats } from '../../services/support';
 
 /** Teacher tools: textbook PDF -> lesson drafts, USB sync between servers, QR codes. */
@@ -13,6 +14,7 @@ export default function AdminTools() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-black">🧰 {tx('أدوات المعلّم', 'Teacher tools')}</h1>
+      <BackupBox tx={tx} lang={lang} />
       <ServerQr tx={tx} />
       <PdfImport tx={tx} />
       <SyncBox tx={tx} />

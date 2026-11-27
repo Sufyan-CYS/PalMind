@@ -18,6 +18,7 @@ from app.api.routes import (
     ai_tools,
     assessments,
     auth,
+    backup,
     care,
     catalog,
     passport,
@@ -73,7 +74,7 @@ async def security_headers(request: Request, call_next):
     return response
 
 
-for r in (auth, setup, students, catalog, assessments, activities, passport, recitation, support, care, sync, ai_tools, voice, admin, teacher, admin_ai, admin_content):
+for r in (auth, setup, backup, students, catalog, assessments, activities, passport, recitation, support, care, sync, ai_tools, voice, admin, teacher, admin_ai, admin_content):
     app.include_router(r.router)
 
 
@@ -86,6 +87,13 @@ def _warm_up_local_ai() -> None:
     from app.services import llm_service
     if os.getenv("PALMIND_AI_WARMUP", "1") == "1":
         threading.Thread(target=llm_service.warm_up, daemon=True).start()
+
+
+@app.on_event("startup")
+def _start_auto_backups() -> None:
+    """Back up the school's database at start-up and then once a day (data/backups)."""
+    from app.services import backup_service
+    backup_service.start_auto_backups()
 
 
 @app.get("/api/health",tags=["Authentication"], summary="Liveness check (used by the frontend's offline detector)")

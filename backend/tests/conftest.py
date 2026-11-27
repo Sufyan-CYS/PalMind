@@ -12,6 +12,8 @@ os.environ["PALMIND_SECRET_KEY"] = "test-secret-key-not-for-production-012345678
 os.environ["PALMIND_NO_DOTENV"] = "1"  # never pick up a developer's real .env (API keys) in tests
 os.environ["PALMIND_ELEVENLABS_API_KEY"] = ""
 os.environ["PALMIND_ELEVENLABS_VOICE_ID"] = ""
+os.environ["PALMIND_BACKUP_DIR"] = str(_TMP / "backups")
+os.environ["PALMIND_AUTO_BACKUP"] = "0"  # tests make their backups explicitly
 
 import pytest  # noqa: E402
 from alembic import command  # noqa: E402
