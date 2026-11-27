@@ -42,6 +42,7 @@ const HomeCardsReport = lazy(() => import('./features/admin/ClassReports').then(
 const LevelCheckPage = lazy(() => import('./features/admin/LevelCheck'));
 const ParentMessagesPage = lazy(() => import('./features/admin/ParentMessages'));
 const StoriesAdmin = lazy(() => import('./features/admin/StoriesAdmin'));
+const ClassDevicesPage = lazy(() => import('./features/admin/ClassDevices'));
 const StoriesPage = lazy(() => import('./features/student/StoriesPage'));
 const StoryReader = lazy(() => import('./features/student/StoriesPage').then((m) => ({ default: m.StoryReader })));
 const AdminDashboard = lazy(() => import('./features/admin/AdminDashboard'));
@@ -117,6 +118,7 @@ export default function App() {
           <Route path="class/home" element={<HomeCardsReport />} />
           <Route path="class/levels" element={<LevelCheckPage />} />
           <Route path="class/parents" element={<ParentMessagesPage />} />
+          <Route path="class/devices" element={<ClassDevicesPage />} />
           <Route path="stories" element={<StoriesAdmin />} />
           <Route path="tools" element={<AdminTools />} />
           <Route path="guide" element={<CareGuide />} />

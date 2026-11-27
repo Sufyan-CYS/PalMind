@@ -1,5 +1,6 @@
 import { Component, lazy, Suspense, useState, type ReactNode } from 'react';
 import { CityScene } from './CityScene';
+import { usePower } from '../../context/PowerContext';
 import type { City3DProps } from './City3D';
 
 // three.js is only downloaded when the 3D city is actually shown
@@ -39,7 +40,9 @@ class Fallback3D extends Component<{ fallback: ReactNode; children: ReactNode },
 
 /** Shows the real 3D city when the device supports it, otherwise the animated 2D city. */
 export function CityView(props: City3DProps & { allowToggle?: boolean }) {
-  const [mode, setMode] = useState<'3d' | '2d'>(preferredCityMode);
+  const [chosen, setMode] = useState<'3d' | '2d'>(preferredCityMode);
+  const { powerSave } = usePower();
+  const mode = powerSave ? '2d' : chosen; // power-save: the light 2D city, the 3D one drains the battery
   const flat = <CityScene {...props} />;
   const toggle = () => {
     const next = mode === '3d' ? '2d' : '3d';
@@ -62,7 +65,7 @@ export function CityView(props: City3DProps & { allowToggle?: boolean }) {
       ) : (
         flat
       )}
-      {props.allowToggle && (
+      {props.allowToggle && !powerSave && (
         <button
           className="btn btn-ghost absolute bottom-20 z-10 !px-3 !py-1.5 text-xs ltr:right-3 rtl:left-3 xl:bottom-4"
           onClick={toggle}

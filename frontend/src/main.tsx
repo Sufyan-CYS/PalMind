@@ -5,6 +5,7 @@ import { registerSW } from 'virtual:pwa-register';
 import App from './App';
 import { AuthProvider } from './context/AuthContext';
 import { ConnectivityProvider } from './context/ConnectivityContext';
+import { PowerProvider } from './context/PowerContext';
 import { VoiceProvider } from './context/VoiceContext';
 import { I18nProvider } from './i18n/I18nContext';
 import './styles/index.css';
@@ -17,11 +18,13 @@ createRoot(document.getElementById('root')!).render(
     <BrowserRouter>
       <I18nProvider>
         <ConnectivityProvider>
-          <VoiceProvider>
-            <AuthProvider>
-              <App />
-            </AuthProvider>
-          </VoiceProvider>
+          <PowerProvider>
+            <VoiceProvider>
+              <AuthProvider>
+                <App />
+              </AuthProvider>
+            </VoiceProvider>
+          </PowerProvider>
         </ConnectivityProvider>
       </I18nProvider>
     </BrowserRouter>

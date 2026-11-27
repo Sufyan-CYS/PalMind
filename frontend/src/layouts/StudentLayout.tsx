@@ -1,7 +1,8 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
-import { ConnectionBadge, LanguageToggle, VoiceToggle } from '../components/ui/Controls';
+import { ConnectionBadge, LanguageToggle, PowerToggle, VoiceToggle } from '../components/ui/Controls';
 import { Logo } from '../components/ui/Logo';
 import { useAuth } from '../context/AuthContext';
+import { useDeviceReport } from '../hooks/useDeviceReport';
 import { useI18n } from '../i18n/I18nContext';
 import type { Messages } from '../i18n/messages';
 
@@ -23,6 +24,7 @@ export default function StudentLayout() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const isCity = pathname === '/app';
+  useDeviceReport(user?.role === 'student');
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -44,6 +46,7 @@ export default function StudentLayout() {
         <div className="ms-auto flex items-center gap-2 xl:ms-0">
           <ConnectionBadge />
           <VoiceToggle />
+          <PowerToggle />
           <LanguageToggle />
           <span className="hidden items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-sm sm:flex" title={user?.display_name}>
             <span className="text-xl">{user?.avatar?.emoji}</span>

@@ -1,4 +1,5 @@
 import { useConnectivity } from '../../context/ConnectivityContext';
+import { usePower, type PowerPref } from '../../context/PowerContext';
 import { useVoice } from '../../context/VoiceContext';
 import { voiceLine } from '../guide/voiceLines';
 import { useI18n } from '../../i18n/I18nContext';
@@ -70,5 +71,31 @@ export function Stars({ value, onChange }: { value: number; onChange?: (v: numbe
         </button>
       ))}
     </div>
+  );
+}
+
+/** «وضع توفير الطاقة»: cycles تلقائي → مفعّل → مطفي (auto turns on at 30% battery or less, not charging). */
+export function PowerToggle({ className = '' }: { className?: string }) {
+  const { powerSave, pref, setPref, battery } = usePower();
+  const { lang } = useI18n();
+  const ar = lang === 'ar';
+  const next: Record<PowerPref, PowerPref> = { auto: 'on', on: 'off', off: 'auto' };
+  const prefText = ar
+    ? { auto: 'تلقائي (تحت 30٪)', on: 'مفعّل', off: 'مطفي' }[pref]
+    : { auto: 'auto (below 30%)', on: 'on', off: 'off' }[pref];
+  const batteryText = battery ? ` · ${Math.round(battery.level * 100)}%${battery.charging ? ' ⚡' : ''}` : '';
+  const label = `${ar ? 'توفير الطاقة' : 'Power save'}: ${prefText}${batteryText}`;
+  return (
+    <button
+      className={`btn !px-3 !py-1.5 ${powerSave ? 'btn-teal' : 'btn-ghost'} ${className}`}
+      onClick={() => setPref(next[pref])}
+      aria-pressed={powerSave}
+      aria-label={label}
+      title={label}
+      data-no-speak
+    >
+      {powerSave ? '🔋' : '⚡'}
+      {pref === 'auto' && <span className="ms-0.5 text-[10px] opacity-70">A</span>}
+    </button>
   );
 }

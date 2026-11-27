@@ -220,3 +220,13 @@ export const literacyApi = {
   deleteStory: (id: number) => apiSend<void>(`/api/admin/stories/${id}`, 'DELETE'),
   draftStory: (level: number, topic: string) => apiSend<StoryInput>('/api/admin/stories/draft', 'POST', { level, topic }),
 };
+
+// ---------------------------------------------------------------- power save: class devices
+export interface DeviceRow {
+  user_id: number; name: string; seen: boolean; battery?: number | null; charging?: boolean | null;
+  power_save?: boolean; device?: string; minutes_ago?: number; online?: boolean; low?: boolean;
+}
+export interface ClassDevices { grade: string; devices: DeviceRow[]; low_threshold: number; summary: { online: number; low: number; power_save: number; charging: number } }
+export const devicesApi = {
+  classDevices: (grade: number) => apiGet<ClassDevices>(`/api/admin/class/${grade}/devices`, { cache: false }),
+};
