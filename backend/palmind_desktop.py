@@ -89,6 +89,53 @@ def _start_ollama() -> None:
     print("  started Ollama")
 
 
+_narrator: dict = {"proc": None}
+
+
+def _start_narrator(base: Path) -> None:
+    """Saad's voice for every sentence: start the local Leva-TTS server if this computer has it.
+
+    Configured in data/narrator.json, e.g. {"python": "...\\tts-venv\\Scripts\\python.exe",
+    "script": "...\\leva_server.py", "speaker": "Saad", "port": 8020}. Without it (most school
+    computers) PalMind plays Saad's stored lines and uses Piper for anything new.
+    Must run before the app is imported: its settings read the narrator address.
+    """
+    if os.getenv("PALMIND_LOCAL_NARRATOR_URL"):
+        return
+    cfg_file = base / "data" / "narrator.json"
+    if not cfg_file.exists():
+        return
+    try:
+        cfg = json.loads(cfg_file.read_text(encoding="utf-8"))
+    except ValueError:
+        print("  narrator.json is not valid JSON - skipped")
+        return
+    port = int(cfg.get("port", 8020))
+    speaker = str(cfg.get("speaker") or "Saad")
+    url = f"http://127.0.0.1:{port}"
+    os.environ["PALMIND_LOCAL_NARRATOR_URL"] = url
+    os.environ["PALMIND_LOCAL_NARRATOR_VOICE"] = speaker
+    if _get_json(f"{url}/health"):
+        print(f"  narrator: {speaker} already running")
+        return
+    py, script = Path(cfg.get("python", "")), Path(cfg.get("script", ""))
+    if not (py.exists() and script.exists()):
+        print("  narrator: python or script in narrator.json not found - stored lines + Piper only")
+        os.environ.pop("PALMIND_LOCAL_NARRATOR_URL")
+        return
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    log = open(base / "data" / "logs" / "narrator.log", "a", encoding="utf-8")  # noqa: SIM115
+    _narrator["proc"] = subprocess.Popen([str(py), str(script), "--speaker", speaker, "--port", str(port)],  # noqa: S603
+                                         cwd=str(script.parent), creationflags=flags, stdout=log, stderr=log)
+    print(f"  narrator: starting {speaker} (ready in about half a minute)")
+
+
+def _stop_narrator() -> None:
+    proc = _narrator.get("proc")
+    if proc and proc.poll() is None:
+        proc.terminate()
+
+
 # the mentor uses the biggest Qwen2.5 the computer has: 7B (best answers) or 3B (weaker computers)
 MENTOR_MODELS = ("qwen2.5:7b", "qwen2.5:3b")
 
@@ -245,6 +292,8 @@ def main() -> None:
     port = args.port if _port_free(args.port) else _free_port()
     (base / "data" / "database").mkdir(parents=True, exist_ok=True)
 
+    (base / "data" / "logs").mkdir(parents=True, exist_ok=True)
+    _start_narrator(base)  # before importing the app: its settings read the narrator address
     _choose_mentor_model()  # before importing the app: its settings read the model name
 
     import palmind_server  # reuse the portable server's database preparation
@@ -276,6 +325,7 @@ def main() -> None:
     _wait_closed(win, base / "data" / "window")
     print("  window closed - stopping")
     server.should_exit = True
+    _stop_narrator()
     time.sleep(1.5)
 
 

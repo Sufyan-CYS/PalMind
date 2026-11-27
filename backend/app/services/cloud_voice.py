@@ -33,6 +33,7 @@ API = "https://api.elevenlabs.io/v1"
 STORE_DIR = CONTENT_DIR / "voice"
 TIMEOUT_S = 20
 BACKOFF_S = 120
+LOCAL_BACKOFF_S = 10
 _state = {"down_until": 0.0}
 _lock = threading.Lock()
 
@@ -127,8 +128,8 @@ def _speak_local(text: str, lang: str) -> bytes:
         with urllib.request.urlopen(req, timeout=60) as r:  # noqa: S310 - local URL from settings
             audio = r.read()
     except (urllib.error.URLError, OSError, ValueError) as e:
-        with _lock:
-            _state["down_until"] = time.time() + BACKOFF_S
+        with _lock:  # the local server may still be loading its model: try again soon
+            _state["down_until"] = time.time() + LOCAL_BACKOFF_S
         raise CloudVoiceError(str(e)) from e
     if audio[:4] != b"RIFF":
         raise CloudVoiceError("the local narrator returned no audio")

@@ -103,7 +103,12 @@ python scripts\integration_check.py
   desktop and Start-menu shortcuts. PalMind opens in its own window (Edge app mode); closing it stops the server.
   It serves this computer only (`127.0.0.1`, port 8710 so it never mixes with a server on 8000); use the portable server above for tablets and phones on the LAN.
   * Inside: offline speech recognition (Whisper small), the Piper voices and Saad's stored lines (played with no
-    narrator server, `PALMIND_STORED_VOICE=Saad`). Not inside: Ollama + Qwen2.5/Gemma (install Ollama for the smart
+    narrator server, `PALMIND_STORED_VOICE=Saad`). `python -m app.cli voice-bake` (with the Leva server running)
+    records every fixed line in Saad's voice: interface text, stories (sentences and words), game words and
+    syllables, lesson titles, questions and options (~1,900 lines), so school computers hear Saad without a GPU.
+  * On a computer that has Leva-TTS, `data\narrator.json` (`{"python": "...\\tts-venv\\Scripts\\python.exe",
+    "script": "...\\leva_server.py", "speaker": "Saad", "port": 8020}`) makes the app start Saad's server itself
+    (and stop it on exit), so every new sentence is spoken by Saad as well. Not inside: Ollama + Qwen2.5/Gemma (install Ollama for the smart
     mentor; the app starts it if installed) and Whisper large-v3-turbo.
   * First run opens **/setup** to create the teacher/admin account (and an optional demo student). The setup page
     works only while no admin exists and only from the computer itself; requests through a proxy or tunnel are refused.
