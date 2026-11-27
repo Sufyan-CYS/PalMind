@@ -67,6 +67,14 @@ export default function MentorPage() {
                 {m.sender === 'mentor' && m.meta.engine === 'llm' && (
                   <span className="mt-1 block text-[10px] text-teal-glow/80">🧠 {t('localAi')}</span>
                 )}
+                {m.sender === 'mentor' && (m.meta.grounded || (m.meta.sources && m.meta.sources.length > 0)) && (
+                  <span className="mt-1 block text-xs text-cream/60" data-testid="mentor-source">
+                    📚 {lang === 'ar' ? 'من' : 'From'}{' '}
+                    {m.meta.grounded
+                      ? `${m.meta.grounded.label} «${m.meta.grounded.title}»`
+                      : m.meta.sources!.map((s) => `${s.label} «${s.title}»`).join('، ')}
+                  </span>
+                )}
                 {m.meta.links && m.meta.links.length > 0 && (
                   <div className="mt-2 flex flex-wrap gap-2">
                     {m.meta.links.map((l) => (

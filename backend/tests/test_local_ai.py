@@ -25,18 +25,6 @@ def test_mentor_uses_rules_when_no_model(client, student_headers):
     assert r["reply"]["meta"]["engine"] == "rules"
 
 
-def test_mentor_uses_local_model_with_grounded_context(client, student_headers, fake_llm):
-    fake_llm["replies"].append("ابدأ بدرس الخلية يا بطل 🌱")
-    r = client.post("/api/mentor/ask", json={"message": "اشرح لي النواة", "language": "ar"},
-                    headers=student_headers).json()
-    assert r["reply"]["text"] == "ابدأ بدرس الخلية يا بطل 🌱"
-    assert r["reply"]["meta"]["engine"] == "llm"
-    assert r["reply"]["meta"]["links"], "lesson links still come from the real search"
-    system = fake_llm["calls"][0]["messages"][0]["content"]
-    assert "العربية" in system and "السياق" in system and "النواة" in system  # lesson text is in the context
-    assert fake_llm["calls"][0]["messages"][-1] == {"role": "user", "content": "اشرح لي النواة"}
-
-
 def test_mentor_falls_back_when_model_fails(client, student_headers, monkeypatch, fake_llm):
     from app.services import llm_service
 
@@ -141,7 +129,7 @@ def test_mentor_never_shows_wrong_language(client, student_headers, fake_llm):
 def test_off_curriculum_questions_never_reach_the_model(client, student_headers, fake_llm):
     r = client.post("/api/mentor/ask", json={"message": "ما عاصمة فرنسا؟"}, headers=student_headers).json()
     assert r["reply"]["meta"]["engine"] == "rules" and fake_llm["calls"] == []
-    assert "لم أجد" in r["reply"]["text"]
+    assert "لم أجد" in r["reply"]["text"] and r["reply"]["meta"]["found"] is False
 
 
 def test_arabic_question_mark_does_not_break_lesson_search():

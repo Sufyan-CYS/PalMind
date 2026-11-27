@@ -139,6 +139,13 @@ python scripts\integration_check.py
 * **Leveled stories «اقرأ معي»:** 10 built-in stories at 4 levels; the narrator reads sentence by sentence while the
   sentence lights up, and a tap on any word says it. The suggested shelf follows the child's latest reading level.
   Teachers add stories in Admin → 📖 Stories (the local AI can draft one for review).
+* **Mentor answers only from PalMind (RAG, offline):** `app/services/knowledge.py` indexes lesson text, tips,
+  examples, question explanations, books, stories and labs (the child's grade and below) and searches them with
+  BM25 on normalised Arabic (definite article, broken plurals, Palestinian forms such as بجمع/بتعمل/بالخلية).
+  A strict gate sends questions PalMind does not cover to a polite "not in your lessons" without the model. The
+  local model gets numbered sources and must return JSON with a sentence quoted from one of them; the quote is
+  checked against that source, every number in the answer must come from the sources, and most of its words
+  too. Otherwise the mentor answers with the source passage itself. The source is shown under each answer.
 * **Power save «وضع توفير الطاقة» (🔋 in the student header):** the light 2D city instead of 3D, no decorative
   animations, a dimmer picture. "Auto" (default) switches it on at 30% battery or less when not charging (where the
   browser can read the battery). Devices report battery / charging / power-save every 5 minutes; Admin → 🗺️ Class →

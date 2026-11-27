@@ -1,11 +1,17 @@
 """The smart mentor ('المرشد الذكي').
 
-A fully offline, rule-based tutor: it detects the student's intent (Arabic or
-English), reads their real progress / adaptive path from the database, and
-searches the lessons of their grade to explain a topic. No external AI API.
+A fully offline tutor: it detects the student's intent (Arabic or English), reads their real
+progress / adaptive path from the database, and answers topic questions with retrieval-augmented
+generation (RAG) over PalMind's own content only (app/services/knowledge.py):
+* a question that PalMind's content does not cover is answered with a polite "not in your lessons",
+  and never reaches the language model;
+* the local model gets numbered sources and must return its answer with a sentence quoted from one of
+  them; the quote is checked against that source, otherwise the mentor answers with the source text itself.
+No external AI API.
 """
 from __future__ import annotations
 
+import json
 import re
 
 from sqlalchemy import select
@@ -14,14 +20,13 @@ from sqlalchemy.orm import Session
 from app.adaptive_learning.engine import generate_path
 from app.models import (
     AdaptiveLearningPath,
-    LearningContent,
     Lesson,
     MentorMessage,
     StudentProfile,
     StudentSkillProgress,
     Subject,
 )
-from app.services import llm_service
+from app.services import knowledge, llm_service
 from app.services.passport_service import award, get_or_create_passport
 
 INTENTS: dict[str, list[str]] = {
@@ -90,25 +95,22 @@ def _skeleton(word: str) -> str | None:
     return sk if len(sk) >= 3 else None
 
 
-def _search_lessons(db: Session, profile: StudentProfile, query: str) -> list[tuple[Lesson, str]]:
-    q = _tokens(query)
-    if not q:
-        return []
-    lessons = db.scalars(
-        select(Lesson).join(Subject).where(Subject.grade_id == profile.grade_id, Lesson.is_published.is_(True))
-    ).all()
-    scored = []
-    for lesson in lessons:
-        texts = [lesson.title_ar, lesson.title_en, lesson.summary_ar, lesson.summary_en]
-        contents = db.scalars(select(LearningContent).where(LearningContent.lesson_id == lesson.id)).all()
-        texts += [c.body_ar for c in contents] + [c.body_en for c in contents]
-        bag = _tokens(" ".join(texts))
-        score = len(q & bag)
-        if score:
-            snippet = contents[0] if contents else None
-            scored.append((score, lesson, snippet))
-    scored.sort(key=lambda t: -t[0])
-    return [(l, (s.body_ar if s else l.summary_ar) + "||" + (s.body_en if s else l.summary_en)) for _, l, s in scored[:2]]
+def _retrieve(db: Session, profile: StudentProfile, message: str) -> list:
+    """Passages of PalMind's content that really answer the question, or [] (strict gate)."""
+    idx = knowledge.index_for(db, profile.grade.number)
+    hits = idx.search(message, k=4, own_grade=profile.grade.number)
+    return hits if knowledge.relevant(message, hits, idx) else []
+
+
+def _sources(hits: list) -> list[dict]:
+    seen, out = set(), []
+    for _, p, _ in hits:
+        key = (p.kind, p.title)
+        if key not in seen:
+            seen.add(key)
+            out.append({"kind": p.kind, "label": knowledge.SOURCE_LABEL.get(p.kind, ""), "title": p.title,
+                        "lesson_id": p.lesson_id})
+    return out[:3]
 
 
 def _lesson_link(lesson: Lesson) -> dict:
@@ -156,16 +158,23 @@ def build_reply(db: Session, profile: StudentProfile, message: str, lang: str) -
                 f"You're level {passport.level} with {passport.points} points. You completed "
                 f"{passport.lessons_completed} lessons, average skill mastery {avg}%. Streak: {passport.streak_days} 🔥")
     else:
-        found = _search_lessons(db, profile, message)
-        if found:
-            lesson, snippet = found[0]
-            s_ar, s_en = snippet.split("||", 1)
-            text = (f"وجدت هذا في درس «{lesson.title_ar}»:\n{s_ar}" if ar
-                    else f"I found this in \"{lesson.title_en}\":\n{s_en}")
-            links = [_lesson_link(l) for l, _ in found]
-        else:
-            text = ("لم أجد هذا الموضوع في دروس صفك بعد. جرّب كلمة أخرى، أو اسألني: ماذا أدرس الآن؟"
-                    if ar else "I couldn't find that topic in your grade's lessons. Try another word, or ask: what should I study now?")
+        hits = _retrieve(db, profile, message)
+        if hits:
+            # show an explanation rather than a tip or an exercise when one is nearly as relevant
+            top = hits[0][0]
+            best = next((p for sc, p, _ in hits if p.kind in ("lesson", "book", "story") and sc >= 0.7 * top), hits[0][1])
+            label = knowledge.SOURCE_LABEL.get(best.kind, "")
+            text = (f"وجدت هذا في {label} «{best.title}»:\n{best.text}" if ar
+                    else f"I found this in PalMind ({best.title}):\n{best.text}")
+            lesson_ids = list(dict.fromkeys(p.lesson_id for _, p, _ in hits if p.lesson_id))[:2]
+            links = [_lesson_link(lesson) for i in lesson_ids if (lesson := db.get(Lesson, i))]
+            return text, {"intent": intent, "links": links, "suggestions": suggestions_ar if ar else suggestions_en,
+                          "found": True, "sources": _sources(hits), "_hits": hits}
+        text = ("لم أجد هذا في دروس PalMind وقصصها، لذلك لا أستطيع الإجابة عنه. اسألني عن درس من دروسك، أو: ماذا أدرس الآن؟"
+                if ar else "I couldn't find that in PalMind's lessons and stories, so I can't answer it. "
+                           "Ask me about one of your lessons, or: what should I study now?")
+        return text, {"intent": intent, "links": [], "found": False, "sources": [],
+                      "suggestions": suggestions_ar if ar else suggestions_en}
 
     meta = {"intent": intent, "links": links, "suggestions": suggestions_ar if ar else suggestions_en}
     return text, meta
@@ -212,9 +221,6 @@ def _llm_context(db: Session, profile: StudentProfile, message: str, rule_text: 
     for st in [s for s in path.steps if s.status in ("review", "next")][:4]:
         lines.append(f"- {st.status}: {st.lesson.title_en} / {st.lesson.title_ar} "
                      f"(mastery {round(st.mastery * 100)}%)")
-    for lesson, snippet in _search_lessons(db, profile, message):
-        s_ar, s_en = snippet.split("||", 1)
-        lines.append(f"Lesson \"{lesson.title_ar}\" says: {s_ar} | {s_en}")
     lines.append(f"Rule-based answer (facts you may rephrase): {rule_text}")
     return "\n".join(lines)
 
@@ -235,6 +241,90 @@ def llm_reply(db: Session, profile: StudentProfile, message: str, lang: str, rul
         return llm_service.chat_in_language(messages, lang)
     except llm_service.LLMUnavailable:
         return None
+
+
+GROUNDED_AR = """أنت «مرشد PalMind»، معلّم لطيف لأطفال فلسطين في {grade_label}.
+أجب عن سؤال الطفل من «المصادر» المرقّمة أدناه فقط، وهي من دروس PalMind وقصصه. ممنوع أي معلومة من خارجها أو من معرفتك العامة.
+- إذا لم يكن الجواب في المصادر فاجعل found قيمتها false.
+- الجواب بالعربية الفصحى البسيطة، حتى 70 كلمة، دافئ ومشجّع، ويمكنك استخدام رمز تعبيري واحد.
+- quote جملة منقولة حرفيًا من المصدر الذي استخدمته، تثبت الجواب.
+أعد JSON فقط بهذا الشكل: {{"found": true, "answer": "...", "source": 1, "quote": "..."}}"""
+
+GROUNDED_EN = """You are "PalMind mentor", a kind tutor for Palestinian children in {grade_label}.
+Answer the child's question ONLY from the numbered SOURCES below (PalMind's own lessons and stories).
+Never use anything outside them or your general knowledge.
+- If the answer is not in the sources, set found to false.
+- Answer in simple English, at most 70 words, warm and encouraging; one emoji allowed.
+- quote is a sentence copied word for word from the source you used, proving the answer.
+Return JSON only: {{"found": true, "answer": "...", "source": 1, "quote": "..."}}"""
+
+
+def _squash(text: str) -> str:
+    return re.sub(r"[^\wء-ي]", "", knowledge.normalize(text))
+
+
+def _quote_ok(quote: str, passage: str) -> bool:
+    """The model's quote really is in the source (exactly, or nearly word for word)."""
+    q, p = _squash(quote), _squash(passage)
+    if len(q) >= 10 and q in p:
+        return True
+    qt, pt = set(knowledge.terms(quote)), set(knowledge.terms(passage))
+    return len(qt) >= 3 and len(qt & pt) / len(qt) >= 0.8
+
+
+_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+# words a kind explanation may add without adding facts
+_GLUE = {knowledge._term(w) for w in ("يعني", "هيك", "بتحصل", "نحصل", "حصل", "ناتج", "الناتج", "مثلا", "مثال", "يا", "بطل",
+                                      "شاطر", "تذكر", "تذكّر", "سهل", "طبيعي", "جميل", "رائع", "تعلم", "نتعلم", "لان",
+                                      "لأن", "لذلك", "ثم", "بعدين", "اول", "أول", "كمان", "دائما", "مرة", "خطوة")}
+
+
+def _answer_backed(answer: str, sources: str) -> bool:
+    """Guards against added facts: every number must come from the sources (or the question), and most of
+    the answer's content words too (a little paraphrase and encouragement is fine)."""
+    nums = lambda t: set(re.findall(r"\d+(?:[.,/]\d+)?", t.translate(_DIGITS)))  # noqa: E731
+    if not nums(answer) <= nums(sources):
+        return False
+    words = set(knowledge.terms(answer)) - _GLUE
+    if len(words) < 4:
+        return True
+    known = set(knowledge.terms(sources))
+    return len(words - known) / len(words) <= 0.45
+
+
+def grounded_answer(profile: StudentProfile, message: str, lang: str, hits: list) -> tuple[str, dict] | None:
+    """RAG answer from the local model, accepted only if it is backed by a quote from a source."""
+    if not llm_service.available():
+        return None
+    ar = lang == "ar"
+    passages = [p for _, p, _ in hits]
+    numbered = "\n".join(f"[{i}] ({knowledge.SOURCE_LABEL.get(p.kind, '')} «{p.title}») {p.text}"
+                         for i, p in enumerate(passages, 1))
+    grade = profile.grade.name_ar if ar else profile.grade.name_en
+    system = (GROUNDED_AR if ar else GROUNDED_EN).format(grade_label=grade)
+    user = (f"المصادر:\n{numbered}\n\nسؤال الطفل: {message[:500]}" if ar
+            else f"SOURCES:\n{numbered}\n\nThe child's question: {message[:500]}")
+    try:
+        raw = llm_service.chat([{"role": "system", "content": system}, {"role": "user", "content": user}],
+                               json_mode=True, max_tokens=400)
+        d = json.loads(raw)
+    except (llm_service.LLMUnavailable, ValueError):
+        return None
+    if not isinstance(d, dict) or not d.get("found"):
+        return None
+    try:
+        src = int(d.get("source", 0))
+    except (TypeError, ValueError):
+        return None
+    answer, quote = str(d.get("answer") or "").strip(), str(d.get("quote") or "").strip()
+    if not (1 <= src <= len(passages)) or not answer or not _quote_ok(quote, passages[src - 1].text):
+        return None  # not provably from PalMind's content
+    if not _answer_backed(answer, numbered + " " + message):
+        return None  # the quote is real but the answer adds its own facts
+    if not llm_service.language_ok(answer, lang, numbered):
+        return None
+    p = passages[src - 1]
+    return answer, {"kind": p.kind, "label": knowledge.SOURCE_LABEL.get(p.kind, ""), "title": p.title, "quote": quote}
 
 
 def explain_mistake(db: Session, profile: StudentProfile, question, selected_index: int, lang: str) -> tuple[str, str]:
@@ -278,9 +368,16 @@ def ask(db: Session, profile: StudentProfile, message: str, lang: str) -> tuple[
         db.commit()
         return q, r
     text, meta = build_reply(db, profile, message, lang)
-    # Topics that are not in the student's lessons get the safe rule-based answer, never a free model answer.
-    off_curriculum = meta["intent"] == "explain" and not meta["links"]
-    smart = None if off_curriculum or meta["intent"] == "thanks" else llm_reply(db, profile, message, lang, text)
+    hits = meta.pop("_hits", None)
+    smart = None
+    if meta["intent"] == "explain":
+        # RAG: only questions PalMind's content covers reach the model, and only a quoted answer is kept.
+        if hits:
+            got = grounded_answer(profile, message, lang, hits)
+            if got:
+                smart, meta["grounded"] = got
+    elif meta["intent"] != "thanks":
+        smart = llm_reply(db, profile, message, lang, text)
     meta["engine"] = "llm" if smart else "rules"
     q = MentorMessage(student_id=profile.id, sender="student", text=message.strip(), meta={})
     db.add(q)
