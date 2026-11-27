@@ -102,6 +102,14 @@ python scripts\integration_check.py
     mentor; the app starts it if installed) and Whisper large-v3-turbo.
   * First run opens **/setup** to create the teacher/admin account (and an optional demo student). The setup page
     works only while no admin exists and only from the computer itself; requests through a proxy or tunnel are refused.
+  * **«شارك مع الصف» (share with the class):** Admin → 🧰 Tools → 📡 opens the app to phones and tablets on the same
+    Wi-Fi (a second server on `0.0.0.0:8711`, shown as a QR code); one more click, or closing the app, stops it.
+    Windows may ask once to allow it through the firewall (private networks).
+  * **Smart mentor on school computers:** the setup file's optional task «المرشد الذكي» runs
+    `mentor\install-mentor.ps1`: it installs Ollama (signature checked) and `qwen2.5:3b` (~1.9 GB) for modest
+    computers. Offline: `powershell -File scripts\make-mentor-pack.ps1` builds `installer\Output\mentor-pack`
+    (OllamaSetup.exe + the model in Ollama's folder layout); put it next to PalMind-Setup.exe and nothing is
+    downloaded. The app uses `qwen2.5:7b` when present, else `qwen2.5:3b`; a Start-menu shortcut reruns the setup.
   * Each voice library is checked in a separate process at start-up and switched off if it fails, so a broken
     voice never stops the app. Logs: `data\logs\desktop.log`. Uninstalling keeps `data\database` (the school's data).
 * **Raspberry Pi:** `bash scripts/raspberry-pi-setup.sh` installs PalMind as a boot-time service

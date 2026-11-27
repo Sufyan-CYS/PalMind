@@ -176,3 +176,10 @@ export const backupApi = {
   copyToUsb: (name: string, drive: string) => apiSend<{ path: string; bytes: number }>('/api/admin/backups/usb', 'POST', { name, drive }),
   restore: (file: File) => upload<{ students: number; safety_backup: string }>('/api/admin/backups/restore', { file }),
 };
+
+// ---------------------------------------------------------------- «شارك مع الصف» (desktop app)
+export interface ShareStatus { available: boolean; sharing: boolean; port: number; urls: string[] }
+export const shareApi = {
+  status: () => apiGet<ShareStatus>('/api/admin/share', { cache: false }),
+  set: (on: boolean) => apiSend<ShareStatus>('/api/admin/share', 'POST', { on }),
+};
