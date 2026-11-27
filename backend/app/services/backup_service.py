@@ -136,8 +136,22 @@ def check_file(path: Path) -> dict:
     return {"students": students, "version": version}
 
 
-def restore(path: Path) -> dict:
-    """Replace all data with a backup file. The current data is saved first as a 'before-restore' backup."""
+class PasswordNeeded(BackupError):
+    pass
+
+
+def restore(path: Path, password: str | None = None) -> dict:
+    """Replace all data with a backup file (decrypted first if it is an encrypted .enc copy).
+    The current data is saved first as a 'before-restore' backup."""
+    if is_encrypted(path):
+        if not password:
+            raise PasswordNeeded("This backup is encrypted: enter its password.")
+        plain = path.with_name(path.name + ".plain")
+        plain.write_bytes(decrypt_bytes(path.read_bytes(), password))
+        try:
+            return restore(plain)
+        finally:
+            plain.unlink(missing_ok=True)
     facts = check_file(path)
     safety = create_backup("before-restore")
     with _lock:
@@ -172,17 +186,65 @@ def usb_drives() -> list[dict]:
     return found
 
 
-def copy_to_usb(name: str, drive: str) -> dict:
+# ------------------------------------------------------------------ password-encrypted copies
+# A USB stick can be lost, and a backup holds every child's data, so copies on a stick are encrypted:
+# AES-256-GCM with a key from the password (scrypt). Wrong password or a changed file -> refused.
+ENC_MAGIC = b"PALMIND-ENC1\n"
+MIN_PASSWORD = 8
+
+
+def _key(password: str, salt: bytes) -> bytes:
+    from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
+    return Scrypt(salt=salt, length=32, n=2**15, r=8, p=1).derive(password.encode("utf-8"))
+
+
+def encrypt_bytes(data: bytes, password: str) -> bytes:
+    import os as _os
+
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    if len(password) < MIN_PASSWORD:
+        raise BackupError(f"The backup password must be at least {MIN_PASSWORD} characters.")
+    salt, nonce = _os.urandom(16), _os.urandom(12)
+    return ENC_MAGIC + salt + nonce + AESGCM(_key(password, salt)).encrypt(nonce, data, ENC_MAGIC)
+
+
+def is_encrypted(path: Path) -> bool:
+    with open(path, "rb") as fh:
+        return fh.read(len(ENC_MAGIC)) == ENC_MAGIC
+
+
+def decrypt_bytes(blob: bytes, password: str) -> bytes:
+    from cryptography.exceptions import InvalidTag
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    if not blob.startswith(ENC_MAGIC):
+        raise BackupError("This backup is not encrypted.")
+    body = blob[len(ENC_MAGIC):]
+    salt, nonce, ct = body[:16], body[16:28], body[28:]
+    try:
+        return AESGCM(_key(password, salt)).decrypt(nonce, ct, ENC_MAGIC)
+    except InvalidTag as e:
+        raise BackupError("Wrong password, or the file was changed.") from e
+
+
+def copy_to_usb(name: str, drive: str, password: str | None = None) -> dict:
+    """Copy a backup onto a USB stick; with a password (recommended) the copy is encrypted (.db.enc)."""
     src = backup_file(name)
     if drive not in {d["path"] for d in usb_drives()}:
         raise BackupError("That USB stick is not plugged in any more.")
     folder = Path(drive) / USB_FOLDER
     folder.mkdir(exist_ok=True)
+    if password:
+        dst = folder / f"{src.name}.enc"
+        blob = encrypt_bytes(src.read_bytes(), password)
+        dst.write_bytes(blob)
+        if dst.read_bytes() != blob:
+            raise BackupError("The copy on the USB stick is incomplete.")
+        return {"path": str(dst), "bytes": dst.stat().st_size, "encrypted": True}
     dst = folder / src.name
     shutil.copy2(src, dst)
     if dst.stat().st_size != src.stat().st_size:
         raise BackupError("The copy on the USB stick is incomplete.")
-    return {"path": str(dst), "bytes": dst.stat().st_size}
+    return {"path": str(dst), "bytes": dst.stat().st_size, "encrypted": False}
 
 
 # ------------------------------------------------------------------ automatic backups

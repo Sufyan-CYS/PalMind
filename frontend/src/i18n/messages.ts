@@ -36,7 +36,7 @@ export const ar = {
   loginFailed: 'لم ننجح في تسجيل الدخول',
   // nav
   home: 'المدينة', myPath: 'مساري', passport: 'جوازي', mentor: 'المرشد الذكي', games: 'الألعاب', labs: 'مختبر بلا مختبر',
-  books: 'الكتب ثلاثية الأبعاد', logout: 'خروج', points: 'نقطة', level: 'المستوى',
+  books: 'الكتب ثلاثية الأبعاد', stories: 'قصصي', storiesMgmt: 'القصص', logout: 'خروج', points: 'نقطة', level: 'المستوى',
   // city
   gradeBuilding: 'مبنى', yourGrade: 'صفك', notYourGrade: 'هذا مبنى صف آخر. مبنى صفك يضيء باللون الفيروزي.',
   noGameHere: 'لا توجد لعبة لصفك في هذا المبنى بعد.',
@@ -117,7 +117,7 @@ export const en: Messages = {
   password: 'Password',
   loginFailed: 'Login failed',
   home: 'City', myPath: 'My path', passport: 'Passport', mentor: 'Smart mentor', games: 'Games', labs: 'Lab-without-a-Lab',
-  books: '3D books', logout: 'Log out', points: 'pts', level: 'Level',
+  books: '3D books', stories: 'My stories', storiesMgmt: 'Stories', logout: 'Log out', points: 'pts', level: 'Level',
   gradeBuilding: 'Building', yourGrade: 'Your grade', notYourGrade: 'This building belongs to another grade. Yours glows in teal.',
   noGameHere: 'There is no game for your grade in this hall yet.',
   hub: 'PalMind hub', library: 'Library', arcade: 'Game arcade', labBuilding: 'Lab', mentorTower: 'Mentor tower', passportOffice: 'Passport office',

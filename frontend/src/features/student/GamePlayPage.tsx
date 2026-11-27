@@ -8,6 +8,7 @@ import { studentApi } from '../../services/endpoints';
 import type { Reward } from '../../services/types';
 import { ConstellationGame } from './games/ConstellationGame';
 import { MemoryGame } from './games/MemoryGame';
+import { PhonicsGame } from './games/PhonicsGame';
 import { QuickMathGame } from './games/QuickMathGame';
 import { WordOrderGame } from './games/WordOrderGame';
 import { PageHeader } from './PageHeader';
@@ -47,6 +48,7 @@ export default function GamePlayPage() {
           ) : (
             <div className="card p-4 sm:p-8" key={round}>
               {g.game_type === 'quick_math' && <QuickMathGame config={g.config} onFinish={finish} />}
+              {g.game_type === 'phonics' && <PhonicsGame config={g.config} onFinish={finish} />}
               {g.game_type === 'memory' && <MemoryGame config={g.config} onFinish={finish} />}
               {g.game_type === 'word_order' && <WordOrderGame config={g.config} onFinish={finish} />}
             </div>

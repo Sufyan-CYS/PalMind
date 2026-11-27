@@ -179,7 +179,7 @@ class GameIn(_In):
     skill_id: Optional[int] = None
     title_ar: str
     title_en: str
-    game_type: str = Field(pattern="^(quick_math|memory|word_order|constellation)$")
+    game_type: str = Field(pattern="^(quick_math|memory|word_order|constellation|phonics)$")
     config: dict[str, Any] = Field(default_factory=dict)
     points: int = Field(default=30, ge=0, le=1000)
     building_slot: Optional[int] = Field(default=None, ge=1, le=6)

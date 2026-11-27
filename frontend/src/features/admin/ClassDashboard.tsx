@@ -51,6 +51,8 @@ export default function ClassDashboard() {
           <Link className="btn btn-ghost !py-1.5 text-sm" to={`/admin/class/impact?grade=${grade}`}>📈 {tx('تقرير الأثر', 'Impact')}</Link>
           <Link className="btn btn-ghost !py-1.5 text-sm" to={`/admin/class/plan?grade=${grade}`}>🗓️ {tx('خطة الأسبوع', 'Weekly plan')}</Link>
           <Link className="btn btn-ghost !py-1.5 text-sm" to={`/admin/class/home?grade=${grade}`}>🏠 {tx('بطاقات البيت', 'Home cards')}</Link>
+          <Link className="btn btn-ghost !py-1.5 text-sm" to={`/admin/class/levels?grade=${grade}`}>📋 {tx('اختبار المستوى', 'Level check')}</Link>
+          <Link className="btn btn-ghost !py-1.5 text-sm" to={`/admin/class/parents?grade=${grade}`}>💬 {tx('رسائل الأهل', 'Parent messages')}</Link>
         </div>
       </div>
 

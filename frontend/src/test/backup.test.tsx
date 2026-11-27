@@ -38,11 +38,30 @@ describe('backup box', () => {
     expect(calls).toContain('POST /api/admin/backups');
   });
 
-  it('saves a fresh copy on a plugged-in USB stick', async () => {
+  it('saves a password-encrypted copy on a plugged-in USB stick', async () => {
     const calls = setup([{ path: 'E:\\', label: 'E:', free_bytes: 8e9 }]);
-    await userEvent.setup().click(await screen.findByRole('button', { name: /الفلاشة E:/ }));
-    expect(await screen.findByText(/انحفظت النسخة على الفلاشة/)).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: /الفلاشة E:/ }));
+    const save = screen.getByRole('button', { name: /احفظ نسخة مشفّرة/ });
+    expect(save).toBeDisabled(); // no copy without a password
+    await user.type(screen.getByLabelText(/كلمة سر النسخة/), 'School-2026');
+    await user.type(screen.getByLabelText('أعدها'), 'School-2026');
+    await user.click(save);
+    expect(await screen.findByText(/انحفظت نسخة مشفّرة على الفلاشة/)).toBeInTheDocument();
     expect(calls.filter((c) => c.startsWith('POST'))).toEqual(['POST /api/admin/backups', 'POST /api/admin/backups/usb']);
+  });
+
+  it('asks for the password of an encrypted backup before restoring', async () => {
+    const calls = setup([]);
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    vi.spyOn(window, 'alert').mockImplementation(() => undefined);
+    const user = userEvent.setup();
+    await screen.findByText(/آخر نسخة تلقائية/);
+    await user.upload(screen.getByLabelText('ملف النسخة الاحتياطية'), new File(['x'], 'old.db.enc'));
+    expect(calls.some((c) => c.includes('/restore'))).toBe(false); // waits for the password
+    await user.type(screen.getByLabelText('كلمة سر النسخة'), 'School-2026');
+    await user.click(screen.getByRole('button', { name: /استرجع/ }));
+    await vi.waitFor(() => expect(calls.some((c) => c.includes('/restore'))).toBe(true));
   });
 
   it('asks before restoring and does nothing when cancelled', async () => {

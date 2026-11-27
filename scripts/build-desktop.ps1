@@ -34,6 +34,7 @@ Set-Location "$root\backend"
   --collect-all faster_whisper --collect-all ctranslate2 --collect-all onnxruntime --collect-all piper `
   --collect-all av --collect-all tokenizers --collect-all huggingface_hub --collect-submodules pymupdf `
   --hidden-import tqdm --hidden-import tqdm.auto --hidden-import requests `
+  --hidden-import cryptography.hazmat.primitives.ciphers.aead --hidden-import cryptography.hazmat.primitives.kdf.scrypt `
   palmind_desktop.py
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed" }
 

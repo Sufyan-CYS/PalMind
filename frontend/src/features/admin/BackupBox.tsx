@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { ApiError } from '../../services/api';
 import { backupApi, type BackupInfo, type BackupList, type UsbDrive } from '../../services/support';
 
 type Tx = (ar: string, en: string) => string;
@@ -36,21 +37,46 @@ export function BackupBox({ tx, lang }: { tx: Tx; lang: 'ar' | 'en' }) {
     await load();
   });
 
+  // copies on a USB stick are encrypted with a password: a lost stick must not expose children's data
+  const [usbFor, setUsbFor] = useState<UsbDrive | null>(null);
+  const [usbPass, setUsbPass] = useState('');
+  const [usbPass2, setUsbPass2] = useState('');
+  const usbReady = usbPass.length >= 8 && usbPass === usbPass2;
   const toUsb = (drive: UsbDrive) => run(async () => {
     const b: BackupInfo = await backupApi.create();
-    const out = await backupApi.copyToUsb(b.name, drive.path);
-    setMsg({ ok: true, text: tx(`✓ انحفظت النسخة على الفلاشة: ${out.path}`, `✓ Saved on the USB stick: ${out.path}`) });
+    const out = await backupApi.copyToUsb(b.name, drive.path, usbPass);
+    setMsg({ ok: true, text: tx(`✓ انحفظت نسخة مشفّرة على الفلاشة: ${out.path}. احفظ كلمة السر بمكان آمن: بدونها ما بتنفتح النسخة.`,
+      `✓ Encrypted copy saved on the USB stick: ${out.path}. Keep the password safe: the copy cannot be opened without it.`) });
+    setUsbFor(null);
+    setUsbPass('');
+    setUsbPass2('');
     await load();
   });
 
-  const restore = (file: File) => {
+  // restoring an encrypted (.enc) copy asks for its password first
+  const [encFile, setEncFile] = useState<File | null>(null);
+  const [encPass, setEncPass] = useState('');
+
+  const restore = (file: File, password?: string) => {
+    if (!password && file.name.endsWith('.enc')) {
+      setEncFile(file);
+      return;
+    }
     const sure = window.confirm(tx(
       `استرجاع «${file.name}» رح يستبدل كل بيانات المنصّة الحالية (الطلاب والتقدّم) بالبيانات اللي بالنسخة.\nقبل الاستبدال بنعمل نسخة احتياطية من البيانات الحالية تلقائيًا.\nمتأكد؟`,
       `Restoring "${file.name}" replaces ALL current data (students, progress) with the backup.\nThe current data is backed up automatically first.\nAre you sure?`,
     ));
     if (!sure) return;
     void run(async () => {
-      const r = await backupApi.restore(file);
+      let r;
+      try {
+        r = await backupApi.restore(file, password);
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 428) { setEncFile(file); return; } // encrypted: ask the password
+        throw e;
+      }
+      setEncFile(null);
+      setEncPass('');
       window.alert(tx(
         `✓ تم الاسترجاع: ${r.students} طالب.\nالبيانات القديمة محفوظة بنسخة «${r.safety_backup}».\nسجّل دخول من جديد.`,
         `✓ Restored: ${r.students} students.\nThe previous data is kept in "${r.safety_backup}".\nPlease log in again.`,
@@ -80,7 +106,7 @@ export function BackupBox({ tx, lang }: { tx: Tx; lang: 'ar' | 'en' }) {
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button type="button" className="btn btn-primary" disabled={busy} onClick={backupNow}>💾 {tx('نسخة احتياطية الآن', 'Back up now')}</button>
         {drives?.map((d) => (
-          <button key={d.path} type="button" className="btn btn-teal" disabled={busy} onClick={() => toUsb(d)}>
+          <button key={d.path} type="button" className="btn btn-teal" disabled={busy} onClick={() => setUsbFor(d)}>
             🔌 {tx(`احفظ نسخة على الفلاشة ${d.label}`, `Save a copy on USB ${d.label}`)}
           </button>
         ))}
@@ -91,10 +117,39 @@ export function BackupBox({ tx, lang }: { tx: Tx; lang: 'ar' | 'en' }) {
         )}
         <label className="btn btn-ghost cursor-pointer">
           ♻️ {tx('استرجاع من نسخة', 'Restore from a backup')}
-          <input type="file" accept=".db" className="hidden" aria-label={tx('ملف النسخة الاحتياطية', 'Backup file')} disabled={busy}
+          <input type="file" accept=".db,.enc" className="hidden" aria-label={tx('ملف النسخة الاحتياطية', 'Backup file')} disabled={busy}
             onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) restore(f); }} />
         </label>
       </div>
+
+      {usbFor && (
+        <div className="mt-4 space-y-3 rounded-xl border border-teal/40 p-4" role="group" aria-label={tx('نسخة مشفّرة على الفلاشة', 'Encrypted copy on USB')}>
+          <p className="text-sm">🔐 {tx(`النسخة على الفلاشة ${usbFor.label} بتنشفّر بكلمة سر، عشان لو ضاعت الفلاشة ما حدا يقدر يشوف بيانات الأطفال. بدون كلمة السر ما بتنفتح النسخة أبدًا، فاحفظها بمكان آمن.`,
+            `The copy on USB ${usbFor.label} is encrypted with a password, so a lost stick does not expose children's data. Without the password the copy cannot be opened, so keep it safe.`)}</p>
+          <div className="flex flex-wrap items-end gap-3">
+            <div>
+              <label htmlFor="usb-pass" className="mb-1 block text-xs">{tx('كلمة سر النسخة (8 أحرف أو أكثر)', 'Backup password (8+ characters)')}</label>
+              <input id="usb-pass" className="input" dir="ltr" type="password" autoComplete="new-password" value={usbPass} onChange={(e) => setUsbPass(e.target.value)} />
+            </div>
+            <div>
+              <label htmlFor="usb-pass2" className="mb-1 block text-xs">{tx('أعدها', 'Repeat it')}</label>
+              <input id="usb-pass2" className="input" dir="ltr" type="password" autoComplete="new-password" value={usbPass2} onChange={(e) => setUsbPass2(e.target.value)} />
+            </div>
+            <button type="button" className="btn btn-primary" disabled={busy || !usbReady} onClick={() => toUsb(usbFor)}>🔐 {tx('احفظ نسخة مشفّرة', 'Save encrypted copy')}</button>
+            <button type="button" className="btn btn-ghost" onClick={() => setUsbFor(null)}>{tx('إلغاء', 'Cancel')}</button>
+          </div>
+          {usbPass2 && usbPass !== usbPass2 && <p className="text-xs text-orange">{tx('كلمتا السر مش متطابقتين.', 'The passwords do not match.')}</p>}
+        </div>
+      )}
+
+      {encFile && (
+        <div className="mt-4 flex flex-wrap items-end gap-3 rounded-xl border border-orange/40 p-4" role="group" aria-label={tx('استرجاع نسخة مشفّرة', 'Restore an encrypted backup')}>
+          <p className="w-full text-sm">🔐 {tx(`«${encFile.name}» نسخة مشفّرة. اكتب كلمة السر اللي انحفظت فيها:`, `“${encFile.name}” is encrypted. Enter the password it was saved with:`)}</p>
+          <input className="input !w-64" dir="ltr" type="password" aria-label={tx('كلمة سر النسخة', 'Backup password')} value={encPass} onChange={(e) => setEncPass(e.target.value)} />
+          <button type="button" className="btn btn-primary" disabled={busy || encPass.length < 8} onClick={() => restore(encFile, encPass)}>♻️ {tx('استرجع', 'Restore')}</button>
+          <button type="button" className="btn btn-ghost" onClick={() => { setEncFile(null); setEncPass(''); }}>{tx('إلغاء', 'Cancel')}</button>
+        </div>
+      )}
 
       {msg && <p className={`mt-3 text-sm ${msg.ok ? 'text-teal-glow' : 'text-red-300'}`} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
 

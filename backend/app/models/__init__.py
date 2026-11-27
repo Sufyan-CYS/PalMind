@@ -41,3 +41,4 @@ from app.models.support import (  # noqa: F401
     SafeguardAlert,
     WellbeingCheckin,
 )
+from app.models.literacy import LevelAssessment, Story, StoryRead  # noqa: F401
