@@ -89,6 +89,30 @@ def _start_ollama() -> None:
     print("  started Ollama")
 
 
+# the mentor uses the biggest Qwen2.5 the computer has: 7B (best answers) or 3B (weaker computers)
+MENTOR_MODELS = ("qwen2.5:7b", "qwen2.5:3b")
+
+
+def _choose_mentor_model() -> None:
+    """Start Ollama and point the mentor at an installed model (must run before the app is imported)."""
+    if os.getenv("PALMIND_OLLAMA_MODEL"):
+        return
+    _start_ollama()
+    tags = None
+    for _ in range(20):  # Ollama needs a few seconds after a cold start
+        tags = _get_json("http://127.0.0.1:11434/api/tags")
+        if tags is not None:
+            break
+        time.sleep(0.5)
+    names = {m.get("name") for m in (tags or {}).get("models", [])}
+    chosen = next((m for m in MENTOR_MODELS if m in names), None)
+    if chosen:
+        os.environ["PALMIND_OLLAMA_MODEL"] = chosen
+        print(f"  mentor model: {chosen}")
+    elif tags is not None:
+        print("  mentor model: none installed (run the mentor setup) - built-in answers only")
+
+
 VOICE_MODULES = ("faster_whisper", "piper")
 
 
@@ -183,6 +207,7 @@ def main() -> None:
     if getattr(sys, "frozen", False):
         os.environ.setdefault("PALMIND_AI_WARMUP", "1")
         os.environ.setdefault("PALMIND_STORED_VOICE", "Saad")  # replay Saad's stored lines offline
+    os.environ["PALMIND_DESKTOP"] = "1"  # enables «شارك مع الصف» (LAN sharing on request)
         if not args.console:
             _log_to_file(base)
     if args.selftest:
@@ -197,6 +222,8 @@ def main() -> None:
     port = args.port if _port_free(args.port) else _free_port()
     (base / "data" / "database").mkdir(parents=True, exist_ok=True)
 
+    _choose_mentor_model()  # before importing the app: its settings read the model name
+
     import palmind_server  # reuse the portable server's database preparation
 
     try:
@@ -204,7 +231,6 @@ def main() -> None:
     except Exception as e:  # noqa: BLE001
         _message(f"PalMind could not prepare its database:\n{e}\n\nSee data\\logs\\desktop.log")
         raise
-    threading.Thread(target=_start_ollama, daemon=True).start()
     _check_voice()
 
     import uvicorn

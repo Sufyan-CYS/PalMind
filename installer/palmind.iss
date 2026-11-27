@@ -41,22 +41,33 @@ arabic.DesktopIcon=أيقونة على سطح المكتب
 english.DesktopIcon=Desktop shortcut
 arabic.LaunchApp=افتح PalMind الآن
 english.LaunchApp=Open PalMind now
+arabic.MentorTask=المرشد الذكي: تثبيت Ollama ونموذج Qwen2.5 3B (حوالي 2.5 غيغا). من مجلد mentor-pack بجانب ملف التثبيت إن وُجد، وإلا من الإنترنت مرة واحدة
+english.MentorTask=Smart mentor: install Ollama and the Qwen2.5 3B model (about 2.5 GB), from a mentor-pack folder next to this setup file if present, else from the internet once
+arabic.MentorStatus=جارٍ تجهيز المرشد الذكي...
+english.MentorStatus=Setting up the smart mentor...
+arabic.MentorShortcut=إعداد المرشد الذكي
+english.MentorShortcut=Set up the smart mentor
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:DesktopIcon}"
+Name: "mentor"; Description: "{cm:MentorTask}"; Flags: unchecked
 
 [Files]
-; the app and its starter content; the school's database (data\database) is created on first run and kept on uninstall
-Source: "{#SourceDir}\*"; DestDir: "{app}"; Excludes: "data\database\*,data\window\*,data\logs\*"; Flags: ignoreversion recursesubdirs createallsubdirs
+; the app and its starter content; the school's data (database, backups) is created on first run and kept on uninstall
+Source: "{#SourceDir}\*"; DestDir: "{app}"; Excludes: "data\database\*,data\backups\*,data\window\*,data\logs\*"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "install-mentor.ps1"; DestDir: "{app}\mentor"; Flags: ignoreversion
 
 [Dirs]
 Name: "{app}\data\database"; Flags: uninsneveruninstall
+Name: "{app}\data\backups"; Flags: uninsneveruninstall
 
 [Icons]
 Name: "{group}\PalMind"; Filename: "{app}\PalMind.exe"; WorkingDir: "{app}"
 Name: "{autodesktop}\PalMind"; Filename: "{app}\PalMind.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{group}\{cm:MentorShortcut}"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\mentor\install-mentor.ps1"""; WorkingDir: "{app}"
 
 [Run]
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\mentor\install-mentor.ps1"" -PackDir ""{src}\mentor-pack"""; StatusMsg: "{cm:MentorStatus}"; Tasks: mentor; Flags: waituntilterminated
 Filename: "{app}\PalMind.exe"; Description: "{cm:LaunchApp}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]

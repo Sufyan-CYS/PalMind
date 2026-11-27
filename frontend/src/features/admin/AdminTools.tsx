@@ -5,7 +5,7 @@ import { useApi } from '../../hooks/useApi';
 import { useI18n } from '../../i18n/I18nContext';
 import { adminApi, studentApi } from '../../services/endpoints';
 import { BackupBox } from './BackupBox';
-import { teacherApi, type LessonDraft, type PdfPages, type StudentCard, type SyncStats } from '../../services/support';
+import { shareApi, teacherApi, type ShareStatus, type LessonDraft, type PdfPages, type StudentCard, type SyncStats } from '../../services/support';
 
 /** Teacher tools: textbook PDF -> lesson drafts, USB sync between servers, QR codes. */
 export default function AdminTools() {
@@ -25,7 +25,54 @@ export default function AdminTools() {
 
 type Tx = (ar: string, en: string) => string;
 
+/** Desktop app: «شارك مع الصف» opens PalMind to phones/tablets on the same Wi-Fi, with a QR code. */
+function ShareWithClass({ tx, initial }: { tx: Tx; initial: ShareStatus }) {
+  const [state, setState] = useState<ShareStatus>(initial);
+  const [img, setImg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const url = state.urls[0] ?? null;
+  useEffect(() => {
+    if (url) void QRCode.toDataURL(url, { margin: 1, width: 260 }).then(setImg);
+    else setImg(null);
+  }, [url]);
+  const toggle = async () => {
+    setBusy(true);
+    setErr(null);
+    try { setState(await shareApi.set(!state.sharing)); } catch (e) { setErr(String((e as Error).message)); } finally { setBusy(false); }
+  };
+  return (
+    <section className="card p-5">
+      <h2 className="font-bold">📶 {tx('شارك مع الصف', 'Share with the class')}</h2>
+      <p className="text-sm text-cream/70">
+        {tx('PalMind مفتوح لهالجهاز بس. كبسة وحدة بتفتحه لتلفونات وتابلتات الطلاب على نفس الواي فاي، بلا إنترنت. أول مرة ممكن يسألك ويندوز عن الجدار الناري: اختار «السماح» للشبكات الخاصة.',
+          'PalMind is open to this computer only. One click opens it to students’ phones and tablets on the same Wi-Fi, no internet needed. The first time, Windows may ask about the firewall: choose “Allow” for private networks.')}
+      </p>
+      <button type="button" className={`btn mt-3 ${state.sharing ? 'btn-ghost' : 'btn-primary'}`} disabled={busy} onClick={toggle}>
+        {state.sharing ? `⏹ ${tx('أوقف المشاركة', 'Stop sharing')}` : `📡 ${tx('شارك مع الصف', 'Share with the class')}`}
+      </button>
+      {state.sharing && url && (
+        <div className="mt-4 flex flex-wrap items-center gap-4" role="status">
+          {img && <img src={img} alt={url} width={200} height={200} className="rounded-xl bg-white p-2" />}
+          <div>
+            <p className="text-sm text-teal-glow">✓ {tx('الطلاب بيصوّروا الرمز أو بيكتبوا العنوان:', 'Students scan the code or type the address:')}</p>
+            <code className="mt-2 inline-block rounded bg-white/10 px-3 py-2 text-xl" dir="ltr">{url}</code>
+          </div>
+        </div>
+      )}
+      {err && <p role="alert" className="mt-2 text-sm text-red-300">{err}</p>}
+    </section>
+  );
+}
+
 function ServerQr({ tx }: { tx: Tx }) {
+  const share = useApi(() => shareApi.status(), []);
+  if (share.loading) return null;
+  if (share.data?.available) return <ShareWithClass tx={tx} initial={share.data} />;
+  return <ServerAddress tx={tx} />;
+}
+
+function ServerAddress({ tx }: { tx: Tx }) {
   const info = useApi(() => teacherApi.serverInfo(), []);
   const [img, setImg] = useState<string | null>(null);
   const url = (() => {
