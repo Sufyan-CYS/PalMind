@@ -152,32 +152,89 @@ def fixed_lines() -> list[str]:
                 t = sc.get("say_ar") or sc.get("text_ar")
                 if t:
                     lines.append(t)
+    lines += _more_fixed_lines(ROOT_DIR)
     seen, out = set(), []
     for t in lines:
-        if t not in seen:
+        t = t.strip()
+        if t and t not in seen and "${" not in t and len(t) <= 400:
             seen.add(t)
             out.append(t)
     return out
 
 
+def _more_fixed_lines(root) -> list[str]:
+    """Everything else a child can hear: the interface text (spoken when a button is pressed), stories
+    (sentences and single words), game words and syllables, lesson titles, questions and their options.
+    Islamic education is skipped on purpose (Quranic text is never voiced synthetically)."""
+    import re
+    from app.models import EducationalGame, Grade, InteractiveActivity, Lesson, Question, Subject
+    from app.models.literacy import Story
+
+    arabic = re.compile(r"[؀-ۿ]")
+    out: list[str] = []
+    src = root / "frontend" / "src"
+    if src.exists():
+        msgs = src / "i18n" / "messages.ts"
+        if msgs.exists():
+            ar_part = msgs.read_text(encoding="utf-8").split("export const en", 1)[0]
+            out += [m for m in re.findall(r"'([^'\n]+)'", ar_part) if arabic.search(m)]
+        for folder in ("components", "features/student", "pages"):
+            for f in (src / folder).rglob("*.ts*"):
+                text = f.read_text(encoding="utf-8")
+                out += [m for m in re.findall(r"'([^'\n]{2,300})'|\"([^\"\n]{2,300})\"", text) for m in m if m and arabic.search(m)]
+    with SessionLocal() as db:
+        for s in db.scalars(select(Story)):
+            sentences = [p.strip() for p in re.split(r"(?<=[.!؟?])\s+", s.text) if p.strip()]
+            out += [s.title, *sentences]
+            out += [re.sub(r"[.،,!؟?:«»]", "", w) for w in s.text.split()]
+        for g in db.scalars(select(EducationalGame).where(EducationalGame.game_type == "phonics")):
+            out += [w for w, _, _ in g.config.get("first_letter", [])]
+            for w, _, parts in g.config.get("syllables", []):
+                out += [w, *parts]
+        out += [g.name_ar for g in db.scalars(select(Grade))]
+        rows = db.execute(select(Lesson, Subject).join(Subject, Subject.id == Lesson.subject_id)).all()
+        out += list({s.name_ar for _, s in rows})
+        for lesson, subject in rows:
+            if subject.code != "islamic":
+                out.append(lesson.title_ar)
+        q_rows = db.execute(select(Question, Subject.code)
+                            .join(InteractiveActivity, InteractiveActivity.id == Question.activity_id)
+                            .join(Lesson, Lesson.id == InteractiveActivity.lesson_id)
+                            .join(Subject, Subject.id == Lesson.subject_id)).all()
+        for q, code in q_rows:
+            if code == "islamic":
+                continue
+            out.append(q.prompt_ar or "")
+            out += [str(o["ar"]) for o in (q.options or []) if isinstance(o, dict) and o.get("ar")]
+    return [t for t in out if t and arabic.search(t)]
+
+
 def voice_bake() -> None:
     from app.services import cloud_voice, voice_service
+    import time as _time
     if not cloud_voice.configured():
-        sys.exit("Set PALMIND_ELEVENLABS_API_KEY and PALMIND_ELEVENLABS_VOICE_ID in .env first.")
+        sys.exit("Start the local narrator (PALMIND_LOCAL_NARRATOR_URL) or set the ElevenLabs keys in .env first.")
     lines = fixed_lines()
-    done = 0
+    done, failed = 0, []
     for i, line in enumerate(lines, 1):
         spoken = voice_service.prepare_speech_text(line, "ar")
-        if cloud_voice.stored(spoken, "ar"):
+        if not spoken or cloud_voice.stored(spoken, "ar"):
             continue
-        try:
-            cloud_voice.speak(spoken, "ar")
-            done += 1
-        except cloud_voice.CloudVoiceError as e:
-            sys.exit(f"Stopped at line {i}/{len(lines)}: {e}")
-        if i % 20 == 0:
-            print(f"{i}/{len(lines)}")
-    print(f"{done} new lines stored ({len(lines)} fixed lines in total) in {cloud_voice.STORE_DIR}")
+        for attempt in range(3):
+            try:
+                cloud_voice._state["down_until"] = 0.0  # a slow line must not pause the whole run
+                cloud_voice.speak(spoken, "ar")
+                done += 1
+                break
+            except cloud_voice.CloudVoiceError as e:
+                if attempt == 2:
+                    failed.append((line, str(e)))
+                _time.sleep(2)
+        if i % 25 == 0:
+            print(f"{i}/{len(lines)} - {done} new, {len(failed)} failed", flush=True)
+    print(f"{done} new lines stored, {len(failed)} failed ({len(lines)} fixed lines in total) in {cloud_voice.STORE_DIR}")
+    for line, err in failed[:20]:
+        print(f"  failed: {line[:60]} -> {err[:80]}")
 
 
 def main() -> None:
