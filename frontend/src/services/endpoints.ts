@@ -14,7 +14,15 @@ export const authApi = {
 export const setupApi = {
   status: () => apiGet<{ needs_admin: boolean; allowed_here: boolean }>('/api/setup/status', { cache: false }),
   createAdmin: (body: { username: string; display_name: string; password: string; demo_student: boolean }) =>
-    apiSend<{ username: string; demo_student: string | null }>('/api/setup/admin', 'POST', body),
+    apiSend<{ username: string; demo_student: string | null; recovery_codes: string[] }>('/api/setup/admin', 'POST', body),
+};
+
+/** «نسيت كلمة السر؟»: one-time recovery codes (PalMind is offline: no e-mail or SMS). */
+export const recoveryApi = {
+  recover: (body: { username: string; code: string; new_password: string }) =>
+    apiSend<{ ok: boolean; codes_left: number }>('/api/auth/admin-recover', 'POST', body),
+  status: () => apiGet<{ remaining: number; total: number }>('/api/admin/recovery-codes', { cache: false }),
+  create: (current_password: string) => apiSend<{ codes: string[] }>('/api/admin/recovery-codes', 'POST', { current_password }),
 };
 
 export const studentApi = {

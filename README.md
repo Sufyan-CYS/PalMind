@@ -74,8 +74,11 @@ python scripts\integration_check.py
 
 * **Demo student** (seed data): username `demo.student`, avatar 🦉 *Wise Owl*, symbols ☀️ → 🫒 → 📘 (sun, olive, book), grade 5.
 * **Admin**: the account you created with `create-admin` (or on the desktop app's first-run setup page). No default
-  admin password exists in the code. Forgot it? `python -m app.cli reset-admin-password` (desktop app: Start menu →
-  PalMind → «إعادة تعيين كلمة سر المعلّم»). It asks for the new password twice without showing it and clears a lock-out.
+  admin password exists in the code. **Forgot it?** Admin login → «نسيت كلمة السر؟»: username + one of the 8 one-time
+  **recovery codes** (shown once when the account is made, or made anew in Admin → Settings with the current password;
+  only salted hashes are stored; wrong codes count towards the lock-out). PalMind is offline, so there is no e-mail/SMS.
+  No codes? `python -m app.cli reset-admin-password` (desktop app: Start menu → PalMind → «إعادة تعيين كلمة سر المعلّم»)
+  asks for the new password twice without showing it and clears a lock-out.
 * New students are created by the admin (Students → Add student): username, grade, avatar and 3–4 secret symbols.
 
 ## 5. Offline & classroom (LAN) use

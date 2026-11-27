@@ -58,11 +58,15 @@ def create_first_admin(payload: SetupAdminIn, request: Request, response: Respon
     username = payload.username.lower()
     if db.scalar(select(User.id).where(User.username == username)):
         raise HTTPException(409, "This username is taken.")
-    db.add(User(username=username, display_name=payload.display_name, role="admin",
-                password_hash=hash_secret(payload.password)))
+    admin = User(username=username, display_name=payload.display_name, role="admin",
+                 password_hash=hash_secret(payload.password))
+    db.add(admin)
     db.commit()
     demo = None
     if payload.demo_student:
         from app.database.seed import seed_demo_student
         demo = seed_demo_student(db)
-    return {"username": username, "demo_student": demo}
+    # one-time codes for «نسيت كلمة السر؟» - shown once on the setup page, to print or write down
+    from app.services import recovery_service
+    codes = recovery_service.generate(db, admin)
+    return {"username": username, "demo_student": demo, "recovery_codes": codes}

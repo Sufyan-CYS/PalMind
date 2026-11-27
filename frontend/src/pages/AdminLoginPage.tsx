@@ -8,7 +8,7 @@ import { ApiError } from '../services/api';
 import { setupApi } from '../services/endpoints';
 
 export default function AdminLoginPage() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { adminLogin } = useAuth();
   const navigate = useNavigate();
   const [username, setUsername] = useState('');
@@ -55,6 +55,9 @@ export default function AdminLoginPage() {
           </div>
           {error && <p role="alert" className="rounded-xl bg-red-500/15 p-3 text-sm text-red-200">{error}</p>}
           <button className="btn btn-primary w-full" disabled={busy}>{busy ? '…' : t('enter')}</button>
+          <p className="text-center text-sm">
+            <Link to="/admin/recover" className="text-teal-glow underline">🔑 {lang === 'ar' ? 'نسيت كلمة السر؟' : 'Forgot your password?'}</Link>
+          </p>
         </form>
       </main>
     </div>
