@@ -73,7 +73,9 @@ python scripts\integration_check.py
 ## 4. Logging in
 
 * **Demo student** (seed data): username `demo.student`, avatar 🦉 *Wise Owl*, symbols ☀️ → 🫒 → 📘 (sun, olive, book), grade 5.
-* **Admin**: the account you created with `create-admin`. No default admin password exists in the code.
+* **Admin**: the account you created with `create-admin` (or on the desktop app's first-run setup page). No default
+  admin password exists in the code. Forgot it? `python -m app.cli reset-admin-password` (desktop app: Start menu →
+  PalMind → «إعادة تعيين كلمة سر المعلّم»). It asks for the new password twice without showing it and clears a lock-out.
 * New students are created by the admin (Students → Add student): username, grade, avatar and 3–4 secret symbols.
 
 ## 5. Offline & classroom (LAN) use

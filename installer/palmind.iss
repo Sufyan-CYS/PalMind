@@ -47,6 +47,8 @@ arabic.MentorStatus=جارٍ تجهيز المرشد الذكي...
 english.MentorStatus=Setting up the smart mentor...
 arabic.MentorShortcut=إعداد المرشد الذكي
 english.MentorShortcut=Set up the smart mentor
+arabic.ResetShortcut=إعادة تعيين كلمة سر المعلّم
+english.ResetShortcut=Reset the teacher password
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:DesktopIcon}"
@@ -64,6 +66,7 @@ Name: "{app}\data\backups"; Flags: uninsneveruninstall
 [Icons]
 Name: "{group}\PalMind"; Filename: "{app}\PalMind.exe"; WorkingDir: "{app}"
 Name: "{autodesktop}\PalMind"; Filename: "{app}\PalMind.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{group}\{cm:ResetShortcut}"; Filename: "{app}\PalMind.exe"; Parameters: "--reset-admin-password"; WorkingDir: "{app}"
 Name: "{group}\{cm:MentorShortcut}"; Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\mentor\install-mentor.ps1"""; WorkingDir: "{app}"
 
 [Run]

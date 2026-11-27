@@ -2,6 +2,7 @@
 
     python -m app.cli seed                 # load the curriculum seed data (idempotent)
     python -m app.cli create-admin         # create an admin; asks for the password securely
+    python -m app.cli reset-admin-password # new password for an admin who forgot it (asked securely)
     python -m app.cli create-demo-student  # optional demo student (seed data, clearly labelled)
     python -m app.cli download-voice-model # one-time download of the offline speech-to-text model
     python -m app.cli download-tts-voices  # one-time download of the Arabic/English Piper voices
@@ -39,6 +40,47 @@ def create_admin(username: str, display_name: str, password: str | None) -> None
                     password_hash=hash_secret(password)))
         db.commit()
     print(f"Admin '{username}' created.")
+
+
+def reset_admin_password(username: str | None = None, password: str | None = None) -> str:
+    """Set a new password for an admin who forgot it. Asks for it twice without showing it.
+
+    Needs access to this computer (the database file), so it is as safe as the computer itself.
+    Also clears a lock-out after too many wrong attempts. Returns the username.
+    """
+    from app.models import AdminActivityLog
+
+    with SessionLocal() as db:
+        admins = db.scalars(select(User).where(User.role == "admin").order_by(User.id)).all()
+        if not admins:
+            sys.exit("There is no admin yet: open PalMind (the setup page) or run create-admin.")
+        if username:
+            user = next((a for a in admins if a.username == username.lower()), None)
+            if user is None:
+                sys.exit(f"No admin called '{username}'. Admins: {', '.join(a.username for a in admins)}")
+        elif len(admins) == 1:
+            user = admins[0]
+        else:
+            print("Admins: " + ", ".join(a.username for a in admins))
+            chosen = input("Username to reset: ").strip().lower()
+            user = next((a for a in admins if a.username == chosen), None)
+            if user is None:
+                sys.exit("Unknown username")
+        if password is None:
+            print(f"New password for '{user.username}' ({user.display_name}) - at least 10 characters, not shown while typing.")
+            password = getpass.getpass("New password: ")
+            if password != getpass.getpass("Repeat it: "):
+                sys.exit("The passwords do not match - nothing changed.")
+        if len(password) < 10:
+            sys.exit("The password must be at least 10 characters - nothing changed.")
+        user.password_hash = hash_secret(password)
+        user.failed_login_attempts = 0
+        user.locked_until = None
+        db.add(AdminActivityLog(admin_user_id=user.id, action="password_reset", entity_type="users",
+                                entity_id=user.id, details={"via": "command line"}))
+        db.commit()
+        print(f"Done: '{user.username}' can log in with the new password.")
+        return user.username
 
 
 def download_tts_voices() -> None:
@@ -149,6 +191,8 @@ def main() -> None:
     a.add_argument("--username", default="admin")
     a.add_argument("--name", default="PalMind Admin")
     a.add_argument("--password", default=None, help="Prefer the interactive prompt or PALMIND_ADMIN_PASSWORD")
+    r = sub.add_parser("reset-admin-password", help="set a new password for an admin who forgot it")
+    r.add_argument("--username", default=None, help="which admin (asked when there are several)")
     sub.add_parser("create-demo-student")
     v = sub.add_parser("download-voice-model", help="one-time download of the offline speech model")
     v.add_argument("--size", default="small", choices=["tiny", "base", "small"])
@@ -164,6 +208,8 @@ def main() -> None:
             print(seed_all(db))
     elif args.cmd == "create-admin":
         create_admin(args.username, args.name, args.password)
+    elif args.cmd == "reset-admin-password":
+        reset_admin_password(args.username)
     elif args.cmd == "download-voice-model":
         from app.services.voice_service import download_model
         print(f"Voice model ready in {download_model(args.size)}")
