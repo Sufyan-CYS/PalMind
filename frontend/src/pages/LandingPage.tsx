@@ -5,7 +5,7 @@ import { GuideCoach } from '../components/guide/GuideCoach';
 import { voiceLine } from '../components/guide/voiceLines';
 import { WelcomeOverlay } from '../components/guide/WelcomeOverlay';
 import { useCityLabels } from '../components/city/useCityLabels';
-import { LanguageToggle } from '../components/ui/Controls';
+import { FullscreenToggle, LanguageToggle } from '../components/ui/Controls';
 import { Logo } from '../components/ui/Logo';
 import { useI18n } from '../i18n/I18nContext';
 import type { Messages } from '../i18n/messages';
@@ -85,6 +85,7 @@ export default function LandingPage() {
           <Logo size={38} />
         </Link>
         <div className="flex items-center gap-2">
+          <FullscreenToggle />
           <LanguageToggle />
           <Link to="/admin/login" className="btn btn-ghost !py-2 text-xs">{t('adminLogin')}</Link>
           <button className="btn btn-ghost !px-3 !py-1.5 text-xs" onClick={() => setGuide(true)} aria-label={t('howToEnter')}>❔</button>

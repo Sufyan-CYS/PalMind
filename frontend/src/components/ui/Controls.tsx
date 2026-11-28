@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useConnectivity } from '../../context/ConnectivityContext';
 import { usePower, type PowerPref } from '../../context/PowerContext';
 import { useVoice } from '../../context/VoiceContext';
@@ -9,6 +10,59 @@ export function LanguageToggle({ className = '' }: { className?: string }) {
   return (
     <button className={`btn btn-ghost !px-3 !py-1.5 ${className}`} onClick={toggle} aria-label="Switch language">
       {lang === 'ar' ? 'EN' : 'عربي'}
+    </button>
+  );
+}
+
+type FsDocument = Document & {
+  webkitFullscreenEnabled?: boolean;
+  webkitFullscreenElement?: Element | null;
+  webkitExitFullscreen?: () => Promise<void> | void;
+};
+type FsElement = HTMLElement & { webkitRequestFullscreen?: () => Promise<void> | void };
+
+function fullscreenElement(): Element | null {
+  const d = document as FsDocument;
+  return d.fullscreenElement ?? d.webkitFullscreenElement ?? null;
+}
+
+/** Whole-screen mode for the class screen or projector (Esc or the same button leaves it). */
+export function FullscreenToggle({ className = '' }: { className?: string }) {
+  const { lang } = useI18n();
+  const [on, setOn] = useState(() => typeof document !== 'undefined' && fullscreenElement() !== null);
+  useEffect(() => {
+    const sync = () => setOn(fullscreenElement() !== null);
+    document.addEventListener('fullscreenchange', sync);
+    document.addEventListener('webkitfullscreenchange', sync);
+    return () => {
+      document.removeEventListener('fullscreenchange', sync);
+      document.removeEventListener('webkitfullscreenchange', sync);
+    };
+  }, []);
+  const d = document as FsDocument;
+  if (!(d.fullscreenEnabled || d.webkitFullscreenEnabled)) return null; // e.g. iPhone Safari
+  const ar = lang === 'ar';
+  const label = on ? (ar ? 'الخروج من ملء الشاشة' : 'Exit full screen') : ar ? 'ملء الشاشة' : 'Full screen';
+  const toggle = async () => {
+    try {
+      if (fullscreenElement()) await (d.exitFullscreen?.() ?? d.webkitExitFullscreen?.());
+      else {
+        const el = document.documentElement as FsElement;
+        await (el.requestFullscreen?.() ?? el.webkitRequestFullscreen?.());
+      }
+    } catch {
+      /* the browser refused (no user gesture, or blocked by policy): nothing to do */
+    }
+  };
+  return (
+    <button
+      className={`btn !px-3 !py-1.5 ${on ? 'btn-teal' : 'btn-ghost'} ${className}`}
+      onClick={() => void toggle()}
+      aria-pressed={on}
+      aria-label={label}
+      title={label}
+    >
+      {on ? '🗗' : '⛶'}
     </button>
   );
 }

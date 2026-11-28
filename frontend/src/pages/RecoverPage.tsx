@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
-import { LanguageToggle } from '../components/ui/Controls';
+import { FullscreenToggle, LanguageToggle } from '../components/ui/Controls';
 import { Logo } from '../components/ui/Logo';
 import { useI18n } from '../i18n/I18nContext';
 import { ApiError } from '../services/api';
@@ -38,7 +38,10 @@ export default function RecoverPage() {
     <div className="flex min-h-screen flex-col bg-[radial-gradient(ellipse_at_top,#163847,#091a22)]">
       <header className="flex items-center justify-between p-4">
         <Link to="/"><Logo size={34} /></Link>
-        <LanguageToggle />
+        <div className="flex items-center gap-2">
+          <FullscreenToggle />
+          <LanguageToggle />
+        </div>
       </header>
       <main className="flex flex-1 items-center justify-center px-4 py-6">
         <div className="card fade-up w-full max-w-md p-8">
