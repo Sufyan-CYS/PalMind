@@ -9,4 +9,4 @@ python-multipart==0.0.31
 pytest==9.0.3
 httpx==0.28.1
 pymupdf==1.25.1  # textbook PDF -> lesson drafts
-cryptography==46.0.3  # password-encrypted backups on USB sticks
+cryptography==50.0.2  # password-encrypted backups on USB sticks
