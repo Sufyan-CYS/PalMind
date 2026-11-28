@@ -71,7 +71,9 @@ app.add_middleware(
 async def security_headers(request: Request, call_next):
     response = await call_next(request)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
-    response.headers.setdefault("X-Frame-Options", "DENY")
+    # The offline books (/books/...) are shown inside PalMind's own lab page, so only they may be framed - by us.
+    framing = "SAMEORIGIN" if request.url.path.startswith("/books/") else "DENY"
+    response.headers.setdefault("X-Frame-Options", framing)
     response.headers.setdefault("Referrer-Policy", "same-origin")
     if request.url.path.startswith("/api/"):
         response.headers.setdefault("Cache-Control", "no-store")
