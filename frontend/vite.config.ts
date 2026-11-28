@@ -9,6 +9,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 // The backend (FastAPI) runs on :8000. In development Vite proxies /api and /media to it,
 // so the browser talks to one origin and the httpOnly session cookie just works.
 const BACKEND = process.env.PALMIND_BACKEND ?? 'http://127.0.0.1:8000';
+const BOOKS_CACHE_REV = 'frame-sameorigin';
 
 export default defineConfig({
   plugins: [
@@ -38,6 +39,17 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024, // three.js for the 3D city and the pop-up book
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/books\//, /^\/api/, /^\/docs/, /^\/redoc/, /^\/media/, /^\/openapi/],
+        // The cache keeps each file's response headers. Bumping the books' revision makes every device fetch
+        // them again, so copies saved while the server still sent "X-Frame-Options: DENY" are replaced
+        // (that old header kept the pop-up book blank inside the lab). Bump BOOKS_CACHE_REV when book headers change.
+        manifestTransforms: [
+          async (entries) => ({
+            manifest: entries.map((e) =>
+              e.url.startsWith('books/') ? { ...e, revision: `${e.revision ?? ''}-${BOOKS_CACHE_REV}` } : e,
+            ),
+            warnings: [],
+          }),
+        ],
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.startsWith('/media/'),
