@@ -4,7 +4,7 @@ import { CityView } from '../components/city/CityView';
 import { GuideCoach } from '../components/guide/GuideCoach';
 import { voiceLine, type LineKey } from '../components/guide/voiceLines';
 import { useCityLabels } from '../components/city/useCityLabels';
-import { LanguageToggle, VoiceToggle } from '../components/ui/Controls';
+import { FullscreenToggle, LanguageToggle, VoiceToggle } from '../components/ui/Controls';
 import { Logo } from '../components/ui/Logo';
 import { ErrorState, Spinner } from '../components/ui/States';
 import { useAuth } from '../context/AuthContext';
@@ -68,6 +68,7 @@ export default function StudentLoginPage() {
         <Link to="/"><Logo size={34} /></Link>
         <div className="flex gap-2">
           <VoiceToggle />
+          <FullscreenToggle />
           <LanguageToggle />
         </div>
       </header>

@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router';
-import { ConnectionBadge, LanguageToggle } from '../components/ui/Controls';
+import { ConnectionBadge, FullscreenToggle, LanguageToggle } from '../components/ui/Controls';
 import { Logo } from '../components/ui/Logo';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
@@ -29,6 +29,7 @@ export default function AdminLayout() {
           <Logo size={34} />
           <div className="flex gap-2 md:mt-4">
             <ConnectionBadge />
+            <FullscreenToggle />
             <LanguageToggle />
           </div>
         </div>

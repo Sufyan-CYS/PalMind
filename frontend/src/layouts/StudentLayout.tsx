@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
-import { ConnectionBadge, LanguageToggle, PowerToggle, VoiceToggle } from '../components/ui/Controls';
+import { ConnectionBadge, FullscreenToggle, LanguageToggle, PowerToggle, VoiceToggle } from '../components/ui/Controls';
 import { Logo } from '../components/ui/Logo';
 import { useAuth } from '../context/AuthContext';
 import { useDeviceReport } from '../hooks/useDeviceReport';
@@ -47,6 +47,7 @@ export default function StudentLayout() {
           <ConnectionBadge />
           <VoiceToggle />
           <PowerToggle />
+          <FullscreenToggle />
           <LanguageToggle />
           <span className="hidden items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-sm sm:flex" title={user?.display_name}>
             <span className="text-xl">{user?.avatar?.emoji}</span>
