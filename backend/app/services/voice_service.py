@@ -260,6 +260,8 @@ def synthesize_any(text: str, lang: str | None = None) -> tuple[bytes, str]:
     from app.services import cloud_voice
 
     lang = lang if lang in PIPER_VOICES else detect_lang(text)
+    if lang == "ar" and detect_lang(text) == "en":
+        lang = "en"  # an English sentence on an Arabic page: Saad's Arabic voice would mangle it
     spoken = prepare_speech_text(text, lang)
     if not spoken:
         raise ValueError("empty text")
