@@ -19,6 +19,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import soundfile as sf
 from leva_tts import LevaTTS
+from voice_trim import tidy
 
 MAX_CHARS = 600
 _lock = threading.Lock()  # one synthesis at a time on the GPU
@@ -33,6 +34,7 @@ def build(args):
                 wav, sr = tts.zero_shot_synthesize(text, args.clone)
             else:
                 wav, sr = tts.synthesize(text, speaker=args.speaker, temperature=0.65)
+        wav = tidy(wav, sr, text)  # no silent start, no babble after a lone word or letter sound
         buf = io.BytesIO()
         sf.write(buf, wav, sr, format="WAV", subtype="PCM_16")
         return buf.getvalue()
