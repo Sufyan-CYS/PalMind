@@ -1,0 +1,24 @@
+
+ RUN  v3.0.5 PalMind/frontend
+
+ ✓ src/test/api.test.ts > api layer > GET caches data and serves it when the server is unreachable
+ ✓ src/test/api.test.ts > api layer > cache is partitioned per user
+ ✓ src/test/api.test.ts > api layer > writes send the CSRF header and surface server validation errors
+ ✓ src/test/api.test.ts > api layer > queues results offline and replays them with the same idempotency key
+ ✓ src/test/api.test.ts > api layer > treats proxy 502 as offline
+ ✓ src/test/components.test.tsx > CityScene > draws one building per grade plus the special buildings
+ ✓ src/test/components.test.tsx > CityScene > is clickable and keyboard accessible in interactive mode
+ ✓ src/test/components.test.tsx > UI components > ProgressRing shows a percentage
+ ✓ src/test/components.test.tsx > UI components > LanguageToggle switches RTL <-> LTR
+ ✓ src/test/components.test.tsx > game & lab logic > quick math problems are always correct
+ ✓ src/test/components.test.tsx > game & lab logic > plants do not grow without light and grow best near ideal
+ ✓ src/test/interactions.test.tsx > student avatar login > walks through username -> avatar -> symbols and posts the real credentials 840ms
+ ✓ src/test/interactions.test.tsx > student avatar login > shows the server error and clears the symbols on failure 638ms
+ ✓ src/test/interactions.test.tsx > quiz runner > collects answers, submits them and shows the graded result 324ms
+ ✓ src/test/interactions.test.tsx > quiz runner > saves the attempt locally when the server is unreachable 317ms
+
+ Test Files  3 passed (3)
+      Tests  15 passed (15)
+   Start at  22:05:16
+   Duration  3.76s (transform 129ms, setup 721ms, collect 931ms, tests 2.45s, environment 2.23s, prepare 396ms)
+

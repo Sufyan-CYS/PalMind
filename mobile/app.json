@@ -1,0 +1,48 @@
+{
+  "expo": {
+    "name": "PalMind",
+    "slug": "palmind",
+    "version": "0.1.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#091a22",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "ps.palmind.trial",
+      "infoPlist": {
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true,
+          "NSAllowsArbitraryLoads": true
+        },
+        "NSLocalNetworkUsageDescription": "PalMind يتصل بجهاز المدرسة على نفس شبكة الواي فاي."
+      }
+    },
+    "android": {
+      "package": "ps.palmind.trial",
+      "adaptiveIcon": {
+        "backgroundColor": "#091a22",
+        "foregroundImage": "./assets/icon.png"
+      },
+      "permissions": ["android.permission.CAMERA", "android.permission.RECORD_AUDIO", "android.permission.MODIFY_AUDIO_SETTINGS"],
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "PalMind يستخدم الكاميرا لقراءة رمز «شارك مع الصف» فقط.",
+          "microphonePermission": "PalMind يستخدم الميكروفون لتسمع المنصّة إجابتك وتسميعك.",
+          "recordAudioAndroid": true,
+          "barcodeScannerEnabled": true
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": { "usesCleartextTraffic": true }
+        }
+      ]
+    ]
+  }
+}

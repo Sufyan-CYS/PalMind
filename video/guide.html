@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>PalMind — دليل المعلّم بدقيقة</title>
+<style>
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #091a22; font-family: 'Segoe UI', Tahoma, sans-serif; }
+  svg { position: absolute; left: 0; top: 0; }
+  #sub { position: absolute; left: 50%; bottom: 56px; transform: translateX(-50%); max-width: 1560px; padding: 16px 44px 20px;
+         border-radius: 26px; background: rgba(9, 26, 34, 0.8); color: #f3f0e6; font-size: 44px; line-height: 1.45; font-weight: 600;
+         text-align: center; opacity: 0; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+<defs>
+  <linearGradient id="night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14394a"/><stop offset="1" stop-color="#091a22"/></linearGradient>
+  <radialGradient id="vig" cx="50%" cy="50%" r="75%"><stop offset="0.6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.4"/></radialGradient>
+  <radialGradient id="glowW" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff6d8" stop-opacity="0.9"/><stop offset="1" stop-color="#fff6d8" stop-opacity="0"/></radialGradient>
+  <radialGradient id="glowT" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#47d6cc" stop-opacity="0.7"/><stop offset="1" stop-color="#47d6cc" stop-opacity="0"/></radialGradient>
+  <radialGradient id="endBg" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="#1b4a5c"/><stop offset="1" stop-color="#091a22"/></radialGradient>
+  <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000" flood-opacity="0.35"/></filter>
+  <g id="logoMark"><image href="{{LOGO}}" x="-120" y="-75" width="240" height="149"/></g>
+  <g id="logoFull"><image href="{{LOGO_FULL}}" x="-200" y="-207" width="400" height="414"/></g>
+</defs>
+</svg>
+<svg id="stage" width="1920" height="1080" viewBox="0 0 1920 1080"></svg>
+<div id="sub"></div>
+<script>
+const TL = /*TIMELINE*/null;
+const stage = document.getElementById('stage');
+const sub = document.getElementById('sub');
+/*FILM_HELPERS*/
+
+// ---------- guide helpers ----------
+const ST = (x, y, txt, size = 40, fill = '#f3f0e6', weight = 700, anchor = 'middle') => `<text x="${x}" y="${y}" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}">${txt}</text>`;
+function screen(x, y, w, h, inner, title) {
+  return `<g filter="url(#shadow)"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="28" fill="#12303d" stroke="rgba(243,240,230,.18)" stroke-width="3"/></g>
+    <rect x="${x}" y="${y}" width="${w}" height="64" rx="28" fill="#0d2530"/><rect x="${x}" y="${y + 40}" width="${w}" height="24" fill="#0d2530"/>
+    ${[0, 1, 2].map((i) => `<circle cx="${x + w - 36 - i * 30}" cy="${y + 32}" r="9" fill="${['#c8553d', '#e8ae45', '#2a9690'][i]}"/>`).join('')}
+    ${ST(x + w / 2, y + 44, title, 28, '#bfd8d5', 600)}${inner}`;
+}
+function cursor(x, y, u, clickAt) {
+  const p = clickAt === undefined ? 0 : P(u, clickAt, clickAt + 0.6);
+  const ring = p > 0 && p < 1 ? `<circle cx="${x}" cy="${y}" r="${(16 + 50 * p).toFixed(1)}" fill="none" stroke="#e8ae45" stroke-width="5" opacity="${(1 - p).toFixed(2)}"/>` : '';
+  return `${ring}<path d="M${x} ${y} l0 46 l12 -12 l10 22 l10 -5 l-10 -21 l17 0z" fill="#f3f0e6" stroke="#091a22" stroke-width="3"/>`;
+}
+function badge(n, title, u) {
+  const a = O(u, 0.1, 0.8);
+  return g(`<rect x="-280" y="-46" width="560" height="92" rx="46" fill="#e8ae45"/>${ST(0, 16, `الخطوة ${n}: ${title}`, 40, '#091a22', 800)}`, T(1560, 110 - 30 * (1 - a)), a);
+}
+function narrator(t, u) {
+  const l = lineAt(t);
+  return g(owl(u, !!l), T(230, 820 + Math.sin(u * 2) * 6, 1.35));
+}
+const lerpXY = (a, b, p) => [lerp(a[0], b[0], p), lerp(a[1], b[1], p)];
+function typed(text, u, a, b) { const n = Math.round(text.length * P(u, a, b)); return text.slice(0, n); }
+
+// ---------- scenes (designed for 8 s each; stretched to the narration) ----------
+function sIntro(t, u) {
+  let w = `<rect width="1920" height="1080" fill="url(#night)"/>` + particles(u, 3, 40, [0, 0, 1920, 1080], '#47d6cc', 20, [1.5, 3]);
+  const lp = B(u, 0.2, 1.2);
+  w += g(`<use href="#logoMark"/>`, T(960, 300, 1.4 * Math.max(0.001, lp)));
+  w += g(ST(960, 520, 'دليل المعلّم بدقيقة', 96, '#f3f0e6', 900), '', O(u, 0.8, 1.8));
+  w += g(ST(960, 610, 'من تشغيل المنصّة حتى طباعة خطة الأسبوع', 44, '#bfd8d5', 500), '', O(u, 1.4, 2.4));
+  return w + narrator(t, u);
+}
+function sServer(t, u) {
+  let w = `<rect width="1920" height="1080" fill="url(#night)"/>`;
+  // laptop
+  w += `<rect x="560" y="260" width="620" height="390" rx="20" fill="#1b1f24"/><rect x="584" y="284" width="572" height="342" rx="10" fill="#0d2530"/>
+        <rect x="520" y="650" width="700" height="26" rx="10" fill="#3a4650"/>`;
+  w += ST(870, 360, 'PalMind', 54, '#f3f0e6', 800);
+  if (u > 1.2) w += g(ST(870, 440, '✓ المنصّة تعمل', 40, '#47d6cc', 700), '', O(u, 1.2, 1.8));
+  // QR code
+  const qp = B(u, 2.4, 3.2);
+  if (qp > 0) {
+    const r = rng(9); let q = '';
+    for (let i = 0; i < 11; i++) for (let j = 0; j < 11; j++) { const corner = (i < 3 && j < 3) || (i < 3 && j > 7) || (i > 7 && j < 3); if (corner || r() > 0.5) q += `<rect x="${i * 14}" y="${j * 14}" width="13" height="13" fill="#091a22"/>`; }
+    w += g(`<rect x="-12" y="-12" width="178" height="178" rx="10" fill="#f3f0e6"/>${q}`, T(795, 470, Math.max(0.001, qp) * 0.85));
+  }
+  // tablets connecting through Wi-Fi
+  [[1460, 300], [1690, 430], [1480, 600]].forEach(([x, y], k) => {
+    const p = O(u, 3.6 + k * 0.5, 4.4 + k * 0.5);
+    if (p <= 0) return;
+    w += g(`<rect x="-80" y="-110" width="160" height="220" rx="20" fill="#1b1f24"/><rect x="-66" y="-94" width="132" height="176" rx="8" fill="${p >= 1 ? '#2a9690' : '#0d2530'}"/>${ST(0, 10, p >= 1 ? '✓' : '…', 50)}`, T(x, y, 0.8), p);
+  });
+  for (let i = 0; i < 3; i++) { const ph = ((u + i * 0.5) % 1.5) / 1.5; if (u > 3) w += `<circle cx="1180" cy="470" r="${(40 + ph * 300).toFixed(0)}" fill="none" stroke="#47d6cc" stroke-width="5" opacity="${((1 - ph) * 0.6).toFixed(2)}"/>`; }
+  w += ST(870, 760, '📶 واي فاي محلي — بدون إنترنت', 40, '#bfd8d5', 600);
+  return w + badge(1, 'شغّل ووصّل', u) + narrator(t, u);
+}
+function sAddStudent(t, u) {
+  let w = `<rect width="1920" height="1080" fill="url(#night)"/>`;
+  let f = '';
+  const rows = [['الاسم', typed('سارة أحمد', u, 0.8, 2.2)], ['الصف', u > 2.6 ? 'الصف الثاني' : ''], ['الشخصية', u > 3.4 ? '🦊' : ''], ['الرموز', u > 4.2 ? '☀️ 🫒 📘' : '']];
+  rows.forEach(([l, v], k) => {
+    const y = 330 + k * 120;
+    f += ST(1440, y + 12, l, 36, '#bfd8d5', 600, 'start') + `<rect x="680" y="${y - 40}" width="580" height="76" rx="16" fill="#0d2530" stroke="${v ? '#47d6cc' : 'rgba(243,240,230,.2)'}" stroke-width="3"/>` + ST(1240, y + 14, v, 40, '#f3f0e6', 700, 'start');
+  });
+  const saved = u > 5.6;
+  f += `<rect x="760" y="800" width="420" height="80" rx="40" fill="${saved ? '#2a9690' : '#e8ae45'}"/>` + ST(970, 852, saved ? '✓ تمت الإضافة' : 'حفظ', 40, '#091a22', 800);
+  w += screen(560, 190, 900, 740, f, 'الطلاب ← إضافة طالب');
+  const c = u < 5 ? lerpXY([1500, 900], [1100, 360], O(u, 0.2, 0.8)) : lerpXY([1100, 360], [1000, 840], O(u, 4.6, 5.3));
+  w += cursor(c[0], c[1], u, 5.3);
+  return w + badge(2, 'أضف طلابك', u) + narrator(t, u);
+}
+function sPlacement(t, u) {
+  let w = `<rect width="1920" height="1080" fill="url(#night)"/>`;
+  let f = ST(1010, 330, '🧭 اختبار العودة', 44, '#47d6cc', 700);
+  const prog = E(u, 0.5, 4.5);
+  f += `<rect x="710" y="370" width="600" height="16" rx="8" fill="rgba(255,255,255,.12)"/><rect x="${1310 - 600 * prog}" y="370" width="${600 * prog}" height="16" rx="8" fill="#47d6cc"/>`;
+  if (u < 4.6) {
+    f += ST(1010, 480, 'كم بيصير ٣ + ٢ ؟', 66, '#f3f0e6', 800);
+    ['٤', '٥', '٦'].forEach((e, k) => { const on = k === 1 && u > 2.4; f += `<rect x="${810 + k * 200 - 80}" y="540" width="160" height="140" rx="30" fill="${on ? '#2a9690' : 'rgba(255,255,255,.06)'}"/>` + ST(810 + k * 200, 635, e, 80, '#f3f0e6', 800); });
+  } else {
+    const rp = B(u, 4.6, 5.4);
+    f += g(ST(0, 0, '🌱', 90) + ST(0, 110, 'فتحنا دروس الصف الأول لسدّ الفجوة', 46, '#f3f0e6', 800), T(1010, 520, Math.max(0.001, rp)));
+  }
+  w += screen(560, 210, 900, 640, f, 'شاشة الطالب');
+  w += g(kid(u, 'lina', { big: u > 4.8 }), T(1640, 760, 1.6));
+  if (u < 4.6) w += cursor(1010, 610, u, 2.3);
+  return w + badge(3, 'اختبار العودة', u) + narrator(t, u);
+}
+function sDashboard(t, u) {
+  let w = `<rect width="1920" height="1080" fill="url(#night)"/>`;
+  let f = '';
+  const names = ['سارة', 'آدم', 'لينا', 'سامي', 'نور'];
+  const r = rng(21);
+  const colors = ['#c8553d', '#ea9a3b', '#2a9690', '#47d6cc'];
+  names.forEach((n, i) => {
+    f += ST(1420, 305 + i * 70, n, 32, '#f3f0e6', 700, 'start');
+    for (let j = 0; j < 8; j++) { const p = O(u, 0.3 + (i * 8 + j) * 0.04, 0.8 + (i * 8 + j) * 0.04); const c = colors[Math.floor(r() * 4)]; f += `<rect x="${1240 - j * 66}" y="${272 + i * 70}" width="56" height="56" rx="8" fill="${c}" opacity="${p.toFixed(2)}"/>`; }
+  });
+  w += screen(560, 170, 900, 480, f, 'لوحة الصف ← خريطة الإتقان');
+  const gp = O(u, 3.2, 4.2);
+  if (gp > 0) w += g(`<g filter="url(#shadow)"><rect x="0" y="0" width="900" height="160" rx="24" fill="#163847" stroke="#e8ae45" stroke-width="3"/></g>
+      ${ST(860, 52, '👥 مجموعة دعم: جمع الكسور', 36, '#f3f0e6', 800, 'start')}${ST(860, 98, 'سارة (30%) · سامي (40%)', 30, '#bfd8d5', 600, 'start')}
+      ${ST(860, 140, '🤝 صديق معلّم: آدم · وسام «معلّم صغير»', 30, '#47d6cc', 700, 'start')}`, T(560, 672 + 40 * (1 - gp)), gp);
+  return w + badge(4, 'اقرأ لوحة الصف', u) + narrator(t, u);
+}
+function sPrint(t, u) {
+  let w = `<rect width="1920" height="1080" fill="url(#night)"/>`;
+  // printer
+  w += `<rect x="760" y="640" width="520" height="200" rx="26" fill="#2c3a44"/><rect x="800" y="610" width="440" height="50" rx="10" fill="#1b252c"/><circle cx="1220" cy="700" r="12" fill="#47d6cc"/>`;
+  const sheets = [['📝', 'ورقة عمل'], ['🗓️', 'خطة الأسبوع'], ['🏠', 'بطاقة البيت']];
+  sheets.forEach(([ic, name], k) => {
+    const p = O(u, 0.8 + k * 1.3, 2.0 + k * 1.3);
+    if (p <= 0) return;
+    const x = lerp(1020, 640 + k * 380, p), y = lerp(640, 380, p), rot = lerp(0, (k - 1) * 6, p);
+    w += g(`<g filter="url(#shadow)"><rect x="-150" y="-190" width="300" height="380" rx="14" fill="#fdfaf2"/></g>
+      ${[0, 1, 2, 3, 4].map((i) => `<rect x="-110" y="${-60 + i * 40}" width="${220 - (i % 2) * 60}" height="14" rx="7" fill="#d8d2c0"/>`).join('')}
+      <text y="-110" font-size="70" text-anchor="middle" font-family="Segoe UI Emoji">${ic}</text>${ST(0, 160, name, 34, '#163847', 800)}`, T(x, y, 0.9, rot), Math.min(1, p * 2));
+  });
+  w += cursor(1220, 700, u, 0.6);
+  return w + badge(5, 'اطبع بكبسة', u) + narrator(t, u);
+}
+function sCare(t, u) {
+  let w = `<rect width="1920" height="1080" fill="url(#night)"/>`;
+  const ap = O(u, 0.6, 1.4);
+  const done = u > 5.4;
+  w += g(`<g filter="url(#shadow)"><rect x="0" y="0" width="860" height="250" rx="26" fill="${done ? '#163847' : '#3a1f22'}" stroke="${done ? '#47d6cc' : '#e0605a'}" stroke-width="4"/></g>
+    ${ST(820, 70, done ? '✓ تمت المتابعة' : '🛟 تنبيه حماية — تابع اليوم', 42, done ? '#47d6cc' : '#ffb4ae', 800, 'start')}
+    ${ST(820, 140, 'سامي · «حدا بيضربني…»', 36, '#f3f0e6', 600, 'start')}
+    <rect x="40" y="170" width="300" height="60" rx="30" fill="${done ? '#2a9690' : '#e8ae45'}"/>${ST(190, 211, done ? '✓' : 'تمت المتابعة', 30, '#091a22', 800)}`, T(980 - 860 * (1 - ap) * 0, 200), ap);
+  if (!done) w += cursor(lerp(1700, 1170, O(u, 3.6, 4.6)), lerp(800, 410, O(u, 3.6, 4.6)), u, 5.0);
+  // the teacher goes to the child
+  const walk = E(u, 1.8, 4.2);
+  w += g(teacher(u, { walk: walk > 0 && walk < 1 }), T(lerp(1500, 1180, walk), 690, 1.2));
+  w += g(kid(u, 'sami', { sad: u < 4.5, big: u > 6 }), T(900, 760, 1.4));
+  if (u > 4.5) w += g(`<path d="M0 0 c -14 -18 -40 -8 -40 12 c 0 22 40 40 40 40 c 0 0 40 -18 40 -40 c 0 -20 -26 -30 -40 -12z" fill="#e8ae45"/>`, T(1040, 520 - 20 * O(u, 4.5, 5.5), 1), O(u, 4.5, 5));
+  return w + badge(6, 'الرعاية والحماية', u) + narrator(t, u);
+}
+function sEnd(t, u) {
+  let w = `<rect width="1920" height="1080" fill="url(#endBg)"/>` + particles(u, 81, 50, [0, 0, 1920, 1080], '#47d6cc', 20, [1.5, 3.5]);
+  const lp = B(u, 0.2, 1.2);
+  w += g(`<rect x="-230" y="-235" width="460" height="470" rx="60" fill="#f3f0e6"/><use href="#logoFull"/>`, T(960, 400, 0.7 * Math.max(0.001, lp)));
+  w += g(ST(960, 800, 'تعلّم بلا حدود', 76, '#f3f0e6', 800), '', O(u, 1.0, 2.0));
+  w += g(ST(960, 880, 'الدليل الكامل: الإدارة ← دليل المعلّم', 38, '#e8ae45', 600), '', O(u, 1.6, 2.6));
+  return w;
+}
+
+const SCENES = [null, sIntro, sServer, sAddStudent, sPlacement, sDashboard, sPrint, sCare, sEnd];
+const DESIGN = 8;
+const XF = 0.6;
+function render(t) {
+  let out = '';
+  const last = SCENES.length - 1;
+  for (let k = 1; k <= last; k++) {
+    const s = TL.scenes[k];
+    if (!s || t < s.start - XF || t > s.end + XF) continue;
+    const a = k === 1 ? Math.min(P(t, 0, 0.8), 1 - P(t, s.end, s.end + XF)) : Math.min(P(t, s.start - XF, s.start + 0.1), k === last ? 1 : 1 - P(t, s.end, s.end + XF));
+    if (a <= 0) continue;
+    out += g(SCENES[k](t, (t - s.start) * DESIGN / Math.max(1, s.end - s.start)), '', a);
+  }
+  const fade = 1 - P(t, TL.total - 1.2, TL.total);
+  stage.innerHTML = `<g opacity="${fade.toFixed(3)}">${out}</g><rect width="1920" height="1080" fill="url(#vig)"/>`;
+  const l = lineAt(t);
+  if (l) { sub.textContent = l.text; sub.style.opacity = fadeIO(t, l.start - 0.15, l.end + 0.35, 0.3).toFixed(2); }
+  else sub.style.opacity = 0;
+  return true;
+}
+window.render = render;
+if (TL) render(Number(new URLSearchParams(location.search).get('t') || 0));
+</script>
+</body>
+</html>
